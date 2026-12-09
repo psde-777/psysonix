@@ -10,6 +10,7 @@ import { useDragEdgeScroll } from '@/lib/dnd/useDragEdgeScroll';
 import { ExplicitTitle } from '@/ui/ExplicitBadge';
 import ExplicitCoverVeil from '@/ui/ExplicitCoverVeil';
 import { isExplicit } from '@/lib/media/explicitStatus';
+import { formatTrackTime } from '@/lib/format/formatDuration';
 
 // Stable initial rect so the virtualizer never re-initializes on re-render (an
 // inline literal would be a new ref each render → render loop). Replaced by the
@@ -156,6 +157,9 @@ export function MiniQueue({
                 </ExplicitTitle>
                 <div className="mini-queue__artist">{track.artist}</div>
               </div>
+              {track.duration ? (
+                <span className="mini-queue__duration">{formatTrackTime(track.duration)}</span>
+              ) : null}
             </button>
           );
         })}

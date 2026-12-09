@@ -105,6 +105,8 @@ export const player = {
   hubRoomElsewhere: 'Plays from another music server. Music does not move between servers.',
   hubCastingFrom: 'Casting from {{name}}',
   hubVolumeOnDevice: 'Adjust volume on the device',
+  miniVisualizerHide: 'Hide spectrum',
+  miniVisualizerShow: 'Show spectrum',
   bitPerfectVolumeFixed: 'Volume is off in bit-perfect mode: samples reach the DAC unchanged. Use your DAC or amp.',
   hubTransferServerMismatch: 'That device uses a different music server or account, so playback cannot move there.',
   hubTransferTimeout: 'The playing device did not answer in time. The transfer was cancelled.',

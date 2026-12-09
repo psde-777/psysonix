@@ -121,6 +121,46 @@
   background: linear-gradient(135deg, var(--bg-secondary), var(--bg-card));
 }
 
+/* One fixed-height row under the art: file type / bit rate / sample rate on the
+   left, the small spectrum panel on the right. Always the same height. */
+.mini-player__info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+.mini-player__format {
+  flex: 1;
+  min-width: 0;
+  font-size: 10.5px;
+  letter-spacing: 0.02em;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Winamp-style spectrum panel. Fixed size, on or off, so the player never resizes. */
+.mini-player__viz {
+  flex: 0 0 80px;
+  display: block;
+  width: 80px;
+  height: 20px;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.35);
+}
+.mini-player__viz--off {
+  opacity: 0.45;
+}
+.mini-player__viz-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 .mini-player__meta-text {
   flex: 1;
   min-width: 0;
@@ -290,11 +330,8 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  /* When the queue is closed there is no flex-grow sibling to fill the
-     extra space — push the bottom to the actual bottom of the player so
-     the controls + progress always sit on the floor. When the queue IS
-     open, queue takes flex: 1 and this margin collapses to 0. */
-  margin-top: auto;
+  /* The transport sits above the queue, so it is in the same place whether
+     the queue is open or not. */
 }
 
 .mini-player__controls {
@@ -355,8 +392,14 @@
 }
 
 
+/* The queue is a panel of fixed height that appears below the player: the window
+   is fitted to the content (see useMiniAutoFit), it is not resized by hand. */
 .mini-queue-wrap.overlay-scroll {
-  flex: 1 1 auto;
+  flex: 0 0 auto;
+  /* Hugs the rows, capped so a long queue scrolls instead of growing the window. */
+  height: auto;
+  max-height: 260px;
+  min-height: 56px;
   background: var(--bg-card);
   border-radius: 8px;
   margin-top: 10px;
@@ -423,6 +466,17 @@
   flex: 1;
   display: flex;
   flex-direction: column;
+}
+
+.mini-queue__duration {
+  flex-shrink: 0;
+  font-size: 10px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.mini-queue__item--current .mini-queue__duration {
+  color: var(--accent);
 }
 
 .mini-queue__title {

@@ -35,12 +35,23 @@ export async function setMiniPlayerDecorations(args: { decorations: boolean }): 
   if (res.status === 'error') throw new Error(res.error);
 }
 
-export async function resizeMiniPlayer(args: {
-  width: number | null;
-  height: number | null;
-  minWidth: number | null;
-  minHeight: number | null;
+/**
+ * Fit the mini player to its content and lock it. Sizes are CSS pixels (the
+ * layout's natural size and the viewport's); Rust converts to window pixels
+ * using the real window size, so UI scale and display scaling are covered.
+ * The window is never user-resizable afterwards.
+ */
+export async function fitMiniPlayer(args: {
+  width: number;
+  viewportWidth: number;
+  height: number;
+  viewportHeight: number;
 }): Promise<void> {
-  const res = await commands.resizeMiniPlayer(args.width, args.height, args.minWidth, args.minHeight);
+  const res = await commands.fitMiniPlayer(
+    args.width,
+    args.viewportWidth,
+    args.height,
+    args.viewportHeight,
+  );
   if (res.status === 'error') throw new Error(res.error);
 }

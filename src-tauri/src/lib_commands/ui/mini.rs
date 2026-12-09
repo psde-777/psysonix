@@ -478,36 +478,187 @@ pub(crate) fn set_mini_player_decorations(
     Ok(())
 }
 
-/// Resize the mini player window (logical pixels). Used when toggling the
-/// queue panel to expand/collapse without a capability dance. Optional
-/// `minWidth` / `minHeight` adjust the window's resize floor so the user
-/// can't shrink past the layout's minimum (e.g. 2 visible queue rows when
-/// the queue panel is open).
+/// Window height that fits `content_css` CSS pixels of layout.
+///
+/// A window is sized in logical pixels but the page lays out in CSS pixels, and
+/// the two differ whenever the webview is scaled (UI scale, display scaling).
+/// The exact conversion is already visible from the live window: its logical
+/// height divided by the CSS height of its viewport. Multiplying the content's
+/// CSS height by that ratio therefore fits it whatever the cause of the scaling.
+///
+/// `None` when an input is unusable (no layout yet, or an implausible ratio).
+pub(crate) fn fitted_window_height(
+    content_css: f64,
+    viewport_css: f64,
+    window_logical_h: f64,
+) -> Option<f64> {
+    let valid = |v: f64| v.is_finite() && v > 0.0;
+    if !valid(content_css) || !valid(viewport_css) || !valid(window_logical_h) {
+        return None;
+    }
+    let logical_per_css = window_logical_h / viewport_css;
+    if !(0.5..=4.0).contains(&logical_per_css) {
+        return None;
+    }
+    Some((content_css * logical_per_css).ceil().clamp(200.0, 900.0))
+}
+
+/// Largest height the mini window may be given.
+const MINI_MAX_H: f64 = 4096.0;
+
+/// Window width that fits `content_css` CSS pixels of layout (see
+/// [`fitted_window_height`]; the same CSS-to-logical ratio applies horizontally).
+pub(crate) fn fitted_window_width(
+    content_css: f64,
+    viewport_css: f64,
+    window_logical_w: f64,
+) -> Option<f64> {
+    let valid = |v: f64| v.is_finite() && v > 0.0;
+    if !valid(content_css) || !valid(viewport_css) || !valid(window_logical_w) {
+        return None;
+    }
+    let logical_per_css = window_logical_w / viewport_css;
+    if !(0.5..=4.0).contains(&logical_per_css) {
+        return None;
+    }
+    Some((content_css * logical_per_css).ceil().clamp(300.0, 480.0))
+}
+
+/// Whether a window already fits its content closely enough to leave alone.
+///
+/// `window.innerHeight` is a whole number, so the CSS-to-logical ratio carries a
+/// small rounding error; without a tolerance every re-fit could nudge the window
+/// a pixel and the next fit would answer that.
+fn already_fits(target_logical: f64, current_logical: f64) -> bool {
+    (target_logical - current_logical).abs() < 2.0
+}
+
+/// Fit the mini player to its content and lock it there.
+///
+/// The frontend measures the layout and its viewport in CSS pixels; the
+/// conversion to window pixels happens here, where the real window size is known.
+///
+/// The window is never user-resizable: width and height are both fitted, then
+/// pinned (min = max for width; min = size and non-resizable for height). The
+/// queue panel is part of the content, so opening it makes this fit a taller
+/// window, and closing it a shorter one, always with the same width.
 #[tauri::command]
 #[specta::specta]
-pub(crate) fn resize_mini_player(
+pub(crate) fn fit_mini_player(
     app: tauri::AppHandle,
-    width: f64,
-    height: f64,
-    min_width: Option<f64>,
-    min_height: Option<f64>,
+    content_css_width: f64,
+    viewport_css_width: f64,
+    content_css_height: f64,
+    viewport_css_height: f64,
 ) -> Result<(), String> {
-    if let Some(win) = app.get_webview_window("mini") {
-        // Lower the floor first; otherwise set_size to a value below the
-        // existing min would silently clamp.
-        if let (Some(mw), Some(mh)) = (min_width, min_height) {
-            win.set_min_size(Some(tauri::LogicalSize::new(mw, mh)))
-                .map_err(|e| e.to_string())?;
-        }
-        win.set_size(tauri::LogicalSize::new(width, height))
+    let Some(win) = app.get_webview_window("mini") else {
+        return Ok(());
+    };
+    let scale = win.scale_factor().map_err(|e| e.to_string())?;
+    let inner = win.inner_size().map_err(|e| e.to_string())?;
+    let (cur_w, cur_h) = (inner.width as f64 / scale, inner.height as f64 / scale);
+
+    let target_w = fitted_window_width(content_css_width, viewport_css_width, cur_w);
+    let target_h = fitted_window_height(content_css_height, viewport_css_height, cur_h);
+    // Nothing usable to act on (no layout yet).
+    if target_w.is_none() && target_h.is_none() {
+        return Ok(());
+    }
+    // Close enough already: keep the current size, just make sure it is locked.
+    let w = match target_w {
+        Some(t) if !already_fits(t, cur_w) => t,
+        _ => cur_w,
+    };
+    let h = match target_h {
+        Some(t) if !already_fits(t, cur_h) => t,
+        _ => cur_h,
+    };
+
+    // GTK ignores `set_size` on a window that is not resizable: unlock, size, lock.
+    win.set_resizable(true).map_err(|e| e.to_string())?;
+    win.set_max_size(Some(tauri::LogicalSize::new(w, MINI_MAX_H)))
+        .map_err(|e| e.to_string())?;
+    win.set_min_size(Some(tauri::LogicalSize::new(w, h)))
+        .map_err(|e| e.to_string())?;
+    if w != cur_w || h != cur_h {
+        win.set_size(tauri::LogicalSize::new(w, h))
             .map_err(|e| e.to_string())?;
     }
+    win.set_resizable(false).map_err(|e| e.to_string())?;
     Ok(())
 }
 
 #[cfg(test)]
 mod tests {
+    use super::{already_fits, fitted_window_height, fitted_window_width};
+
+    #[test]
+    fn width_follows_the_same_ratio_as_height() {
+        // 292 CSS px of toolbar in a viewport 272 CSS px wide on a 340 px window.
+        // 340 / 272 = 1.25 logical px per CSS px -> 365 px window.
+        assert_eq!(fitted_window_width(292.0, 272.0, 340.0), Some(365.0));
+        assert_eq!(fitted_window_width(292.0, 340.0, 340.0), Some(300.0));
+    }
+
+    #[test]
+    fn width_is_clamped_and_bad_input_ignored() {
+        assert_eq!(fitted_window_width(100.0, 340.0, 340.0), Some(300.0));
+        assert_eq!(fitted_window_width(9000.0, 340.0, 340.0), Some(480.0));
+        assert_eq!(fitted_window_width(0.0, 340.0, 340.0), None);
+        assert_eq!(fitted_window_width(292.0, 0.0, 340.0), None);
+        assert_eq!(fitted_window_width(292.0, 10.0, 340.0), None);
+    }
     use std::cell::Cell;
+
+    #[test]
+    fn a_window_within_a_pixel_or_two_is_left_alone() {
+        assert!(already_fits(318.0, 318.0));
+        assert!(already_fits(319.0, 318.0));
+        assert!(already_fits(318.0, 319.5));
+        assert!(!already_fits(318.0, 260.0));
+        assert!(!already_fits(255.0, 260.0));
+    }
+
+    #[test]
+    fn unscaled_webview_needs_the_content_height_as_is() {
+        // 1 logical px per CSS px: a 254 px layout needs a 254 px window.
+        assert_eq!(fitted_window_height(254.0, 260.0, 260.0), Some(254.0));
+    }
+
+    #[test]
+    fn a_zoomed_webview_needs_proportionally_more_window() {
+        // Zoom 1.25: a 260 px logical window shows only 208 CSS px. A 254 CSS px
+        // layout needs 254 * 1.25 = 317.5 -> 318 logical px, not 255.
+        assert_eq!(fitted_window_height(254.0, 208.0, 260.0), Some(318.0));
+    }
+
+    #[test]
+    fn a_shrunk_webview_needs_proportionally_less() {
+        // 0.8 logical px per CSS px.
+        assert_eq!(fitted_window_height(250.0, 325.0, 260.0), Some(200.0));
+    }
+
+    #[test]
+    fn rounds_up_so_nothing_is_shaved_off() {
+        assert_eq!(fitted_window_height(254.2, 260.0, 260.0), Some(255.0));
+    }
+
+    #[test]
+    fn unusable_inputs_are_ignored_not_turned_into_a_silly_window() {
+        assert_eq!(fitted_window_height(0.0, 260.0, 260.0), None);
+        assert_eq!(fitted_window_height(254.0, 0.0, 260.0), None);
+        assert_eq!(fitted_window_height(254.0, 260.0, 0.0), None);
+        assert_eq!(fitted_window_height(f64::NAN, 260.0, 260.0), None);
+        // An implausible ratio means the viewport reading is wrong.
+        assert_eq!(fitted_window_height(254.0, 10.0, 260.0), None);
+        assert_eq!(fitted_window_height(254.0, 5000.0, 260.0), None);
+    }
+
+    #[test]
+    fn result_is_clamped_to_sane_window_sizes() {
+        assert_eq!(fitted_window_height(50.0, 260.0, 260.0), Some(200.0));
+        assert_eq!(fitted_window_height(5000.0, 260.0, 260.0), Some(900.0));
+    }
 
     #[test]
     fn restore_continues_when_rendering_resume_fails() {

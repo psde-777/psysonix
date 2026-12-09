@@ -3,12 +3,10 @@ import { act, renderHook } from '@testing-library/react';
 
 const setMiniPlayerDecorations = vi.hoisted(() => vi.fn(async () => undefined));
 const setMiniPlayerAlwaysOnTop = vi.hoisted(() => vi.fn(async () => undefined));
-const resizeMiniPlayer = vi.hoisted(() => vi.fn(async () => undefined));
 
 vi.mock('@/lib/api/miniPlayer', () => ({
   setMiniPlayerDecorations,
   setMiniPlayerAlwaysOnTop,
-  resizeMiniPlayer,
 }));
 
 vi.mock('@/lib/api/platformShell', () => ({
@@ -32,18 +30,18 @@ beforeEach(() => {
 
 describe('useMiniWindowSetup — window frame', () => {
   it('keeps the native frame while the setting is off', () => {
-    renderHook(() => useMiniWindowSetup(true, false));
+    renderHook(() => useMiniWindowSetup(true));
     expect(setMiniPlayerDecorations).toHaveBeenCalledWith({ decorations: true });
   });
 
   it('drops the native frame when the setting is on', () => {
     useAuthStore.setState({ miniPlayerCustomTitlebar: true });
-    renderHook(() => useMiniWindowSetup(true, false));
+    renderHook(() => useMiniWindowSetup(true));
     expect(setMiniPlayerDecorations).toHaveBeenCalledWith({ decorations: false });
   });
 
   it('follows the setting while the window stays open', () => {
-    renderHook(() => useMiniWindowSetup(true, false));
+    renderHook(() => useMiniWindowSetup(true));
     setMiniPlayerDecorations.mockClear();
 
     // The main window writes the setting; the mini re-reads it from the shared

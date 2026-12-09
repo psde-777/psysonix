@@ -1,7 +1,7 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { emit } from '@tauri-apps/api/event';
-import { Blend, Infinity as InfinityIcon, ListMusic, MoveRight, Shuffle, Volume2, VolumeX, Waves } from 'lucide-react';
+import { AudioLines, Blend, Infinity as InfinityIcon, ListMusic, MoveRight, Shuffle, Volume2, VolumeX, Waves } from 'lucide-react';
 import type { TFunction } from 'i18next';
 import type { MiniSyncPayload } from '@/features/miniPlayer/utils/miniPlayerBridge';
 import { getTransitionMode } from '@/features/playback/utils/playback/playbackTransition';
@@ -34,6 +34,8 @@ interface Props {
   crossfadePopStyle: React.CSSProperties;
   queueOpen: boolean;
   toggleQueue: () => void;
+  visualizerOn: boolean;
+  toggleVisualizer: () => void;
   t: TFunction;
 }
 
@@ -41,12 +43,14 @@ export function MiniToolbar({
   state, volume, volumeOpen, setVolumeOpen, volumeBtnRef, volumePopRef, volumePopStyle,
   handleVolumeChange, toggleMute,
   crossfadeOpen, setCrossfadeOpen, crossfadeBtnRef, crossfadePopRef, crossfadePopStyle,
-  queueOpen, toggleQueue, t,
+  queueOpen, toggleQueue, visualizerOn, toggleVisualizer, t,
 }: Props) {
   const mode = getTransitionMode(state);
   // A phone or TV playing through the hub sets its volume with its own buttons.
   // Bit-perfect (Native Hi-Res Playback) has no software volume; see volumeLock.ts.
-  const volumeLock = volumeLockReason(state.volumeFixed === true, state.volumeBitPerfect === true);
+  const bitPerfect = state.bitPerfect === true;
+  const bitPerfectTip = t('settings.bitPerfectOffShort');
+  const volumeLock = volumeLockReason(state.volumeFixed === true, bitPerfect);
   const volumeFixed = volumeLock !== null;
   const volumeHint = t(volumeLockHintKey(volumeLock));
   const volumeTooltip = volumeFixed
@@ -160,9 +164,10 @@ export function MiniToolbar({
         type="button"
         className={`mini-player__tool${mode === 'crossfade' || crossfadeOpen ? ' mini-player__tool--active' : ''}`}
         onClick={() => emit('mini:set-transition-mode', { value: mode === 'crossfade' ? 'none' : 'crossfade' }).catch(() => {})}
-        onContextMenu={(e) => { e.preventDefault(); setCrossfadeOpen(v => !v); }}
+        onContextMenu={(e) => { e.preventDefault(); if (!bitPerfect) setCrossfadeOpen(v => !v); }}
+        disabled={bitPerfect}
         data-tauri-drag-region="false"
-        data-tooltip={t('queue.crossfade')}
+        data-tooltip={bitPerfect ? bitPerfectTip : t('queue.crossfade')}
         aria-label={t('queue.crossfade')}
       >
         <Waves size={13} />
@@ -200,8 +205,9 @@ export function MiniToolbar({
         type="button"
         className={`mini-player__tool${mode === 'autodj' ? ' mini-player__tool--active' : ''}`}
         onClick={() => emit('mini:set-transition-mode', { value: mode === 'autodj' ? 'none' : 'autodj' }).catch(() => {})}
+        disabled={bitPerfect}
         data-tauri-drag-region="false"
-        data-tooltip={t('queue.autoDj')}
+        data-tooltip={bitPerfect ? bitPerfectTip : t('queue.autoDj')}
         aria-label={t('queue.autoDj')}
       >
         <Blend size={13} />
@@ -219,6 +225,18 @@ export function MiniToolbar({
       </button>
 
       <span className="mini-player__toolbar-sep" aria-hidden />
+
+      <button
+        type="button"
+        className={`mini-player__tool${visualizerOn ? ' mini-player__tool--active' : ''}`}
+        onClick={toggleVisualizer}
+        aria-pressed={visualizerOn}
+        data-tauri-drag-region="false"
+        data-tooltip={visualizerOn ? t('player.miniVisualizerHide') : t('player.miniVisualizerShow')}
+        aria-label={visualizerOn ? t('player.miniVisualizerHide') : t('player.miniVisualizerShow')}
+      >
+        <AudioLines size={13} />
+      </button>
 
       <button
         type="button"

@@ -70,6 +70,7 @@ vi.mock('@/features/playback', () => ({
 
 vi.mock('@/features/miniPlayer/utils/miniTrackInfo', () => ({
   toMini: vi.fn(),
+  miniFormatText: vi.fn(() => null),
 }));
 
 import { initMiniPlayerBridgeOnMain } from './miniPlayerBridge';

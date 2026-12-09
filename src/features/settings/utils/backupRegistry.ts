@@ -186,8 +186,8 @@ export const BACKUP_REGISTRY: readonly BackupEntry[] = [
   { key: 'psysonic_playlist_tags', tier: 'added', storage: 'json' },
   { key: 'psysonic_shuffle_mode', tier: 'added', storage: 'json' },
   { key: 'psysonic_sidebar_collapsed', tier: 'added', storage: 'json' },
-  { key: 'psysonic_mini_expanded_h', tier: 'added', storage: 'json' },
   { key: 'psysonic_mini_queue_open', tier: 'added', storage: 'json' },
+  { key: 'psysonic_mini_viz', tier: 'added', storage: 'json' },
   { key: 'psysonic_network_loved_cache', tier: 'added', storage: 'json' },
   { key: 'psysonic_artist_info_fill', tier: 'added', storage: 'json' },
   {

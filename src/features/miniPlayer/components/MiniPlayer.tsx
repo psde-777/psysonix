@@ -2,7 +2,7 @@ import { usePlaybackCoverArt } from '@/cover/usePlaybackCoverArt';
 import { usePlaybackTrackCoverRef } from '@/cover/useLibraryCoverRef';
 import { useEffect, useRef, useState } from 'react';
 import { emit } from '@tauri-apps/api/event';
-import { closeMiniPlayer, resizeMiniPlayer, setMiniPlayerAlwaysOnTop, showMainWindow } from '@/lib/api/miniPlayer';
+import { closeMiniPlayer, setMiniPlayerAlwaysOnTop, showMainWindow } from '@/lib/api/miniPlayer';
 import { useTranslation } from 'react-i18next';
 import { usePlayerStore } from '@/features/playback/store/playerStore';
 import { useAuthStore } from '@/store/authStore';
@@ -11,17 +11,19 @@ import { registerQueueDragHitTest } from '@/lib/dnd/DragDropContext';
 import MiniContextMenu from '@/features/miniPlayer/components/MiniContextMenu';
 import type { MiniSyncPayload, MiniControlAction, MiniTrackInfo } from '@/features/miniPlayer/utils/miniPlayerBridge';
 import {
-  COLLAPSED_SIZE, EXPANDED_SIZE, COLLAPSED_MIN, EXPANDED_MIN,
-  EXPANDED_H_KEY, QUEUE_OPEN_KEY,
-  readStoredExpandedHeight, readQueueOpen, initialSnapshot,
+  QUEUE_OPEN_KEY,
+  readQueueOpen, initialSnapshot, readVisualizerOn, writeVisualizerOn,
 } from '@/features/miniPlayer/utils/miniPlayerHelpers';
 import { MiniTitlebar } from '@/features/miniPlayer/components/MiniTitlebar';
 import { MiniMeta } from '@/features/miniPlayer/components/MiniMeta';
+import { MiniFormat } from '@/features/miniPlayer/components/MiniFormat';
+import { MiniSpectrum } from '@/features/miniPlayer/components/MiniSpectrum';
 import { MiniControls } from '@/features/miniPlayer/components/MiniControls';
 import { MiniToolbar } from '@/features/miniPlayer/components/MiniToolbar';
 import { MiniQueue } from '@/features/miniPlayer/components/MiniQueue';
 import { useMiniVolumePopover } from '@/features/miniPlayer/hooks/useMiniVolumePopover';
 import { useMiniCrossfadePopover } from '@/features/miniPlayer/hooks/useMiniCrossfadePopover';
+import { useMiniAutoFit } from '@/features/miniPlayer/hooks/useMiniAutoFit';
 import { useMiniQueueDrag } from '@/features/miniPlayer/hooks/useMiniQueueDrag';
 import { useMiniSync } from '@/features/miniPlayer/hooks/useMiniSync';
 import { useMiniWindowSetup } from '@/features/miniPlayer/hooks/useMiniWindowSetup';
@@ -38,11 +40,17 @@ export default function MiniPlayer() {
   const [alwaysOnTop, setAlwaysOnTop] = useState(true);
   const [queueOpen, setQueueOpen] = useState(readQueueOpen);
   const [volume, setVolumeState] = useState(() => initialSnapshot().volume);
+  const shellRef = useRef<HTMLDivElement>(null);
   const queueScrollRef = useRef<HTMLDivElement>(null);
   const miniQueueWrapRef = useRef<HTMLDivElement>(null);
   // Linux never has a system frame here; Windows drops it on request. Either
   // way this bar then has to carry the drag region, the title and close.
   const windowsCustomTitlebar = useAuthStore(s => s.miniPlayerCustomTitlebar);
+  const [visualizerOn, setVisualizerOnState] = useState(readVisualizerOn);
+  const setVisualizerOn = (on: boolean) => {
+    setVisualizerOnState(on);
+    writeVisualizerOn(on);
+  };
   const customChrome = IS_LINUX || (IS_WINDOWS && windowsCustomTitlebar);
 
   useEffect(() => {
@@ -83,7 +91,8 @@ export default function MiniPlayer() {
     },
     onEnded: () => setCurrentTime(0),
   });
-  useMiniWindowSetup(alwaysOnTop, queueOpen);
+  useMiniWindowSetup(alwaysOnTop);
+  useMiniAutoFit(queueOpen, shellRef);
   useMiniKeyboardShortcuts();
 
   const control = (action: MiniControlAction) => emit('mini:control', action).catch(() => {});
@@ -110,30 +119,12 @@ export default function MiniPlayer() {
 
   const showMain = () => showMainWindow().catch(() => {});
 
-  const toggleQueue = async () => {
+  // The queue is a panel that appears and disappears. The window follows by
+  // re-fitting to its content (see useMiniAutoFit); nothing is sized by hand.
+  const toggleQueue = () => {
     const next = !queueOpen;
-    // Capture the current expanded height before collapsing so the next
-    // open restores it. Read window.innerHeight directly — it matches the
-    // logical inner size that resize_mini_player set previously.
-    if (!next) {
-      const h = Math.round(window.innerHeight);
-      if (h >= EXPANDED_MIN.h) {
-        try { localStorage.setItem(EXPANDED_H_KEY, String(h)); } catch { /* ignore: best-effort */ }
-      }
-    }
     setQueueOpen(next);
     try { localStorage.setItem(QUEUE_OPEN_KEY, next ? '1' : '0'); } catch { /* ignore: best-effort */ }
-    const targetH = next ? readStoredExpandedHeight() : COLLAPSED_SIZE.h;
-    const targetW = next ? EXPANDED_SIZE.w : COLLAPSED_SIZE.w;
-    const min = next ? EXPANDED_MIN : COLLAPSED_MIN;
-    try {
-      await resizeMiniPlayer({
-        width: targetW,
-        height: targetH,
-        minWidth: min.w,
-        minHeight: min.h,
-      });
-    } catch { /* ignore: best-effort */ }
   };
 
   const jumpTo = (index: number) => emit('mini:jump', { index }).catch(() => {});
@@ -160,7 +151,7 @@ export default function MiniPlayer() {
   const progress = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
 
   return (
-    <div className="mini-player-shell">
+    <div className="mini-player-shell" ref={shellRef}>
       <MiniTitlebar
         trackTitle={track?.title}
         alwaysOnTop={alwaysOnTop}
@@ -173,6 +164,10 @@ export default function MiniPlayer() {
 
       <div className={`mini-player${queueOpen ? ' mini-player--queue-open' : ''}`}>
         <MiniMeta track={track} miniCoverSrc={miniCoverSrc} miniCoverKey={miniCoverKey} />
+        <div className="mini-player__info">
+          <MiniFormat format={state.format} />
+          <MiniSpectrum enabled={visualizerOn} isPlaying={isPlaying} />
+        </div>
 
         <MiniToolbar
           state={state}
@@ -191,7 +186,17 @@ export default function MiniPlayer() {
           crossfadePopStyle={crossfadePopStyle}
           queueOpen={queueOpen}
           toggleQueue={toggleQueue}
+          visualizerOn={visualizerOn}
+          toggleVisualizer={() => setVisualizerOn(!visualizerOn)}
           t={t}
+        />
+
+        <MiniControls
+          isPlaying={isPlaying}
+          currentTime={currentTime}
+          duration={duration}
+          progress={progress}
+          control={control}
         />
 
         {queueOpen && (
@@ -211,14 +216,6 @@ export default function MiniPlayer() {
             t={t}
           />
         )}
-
-        <MiniControls
-          isPlaying={isPlaying}
-          currentTime={currentTime}
-          duration={duration}
-          progress={progress}
-          control={control}
-        />
 
         {ctxMenu && (
           <MiniContextMenu

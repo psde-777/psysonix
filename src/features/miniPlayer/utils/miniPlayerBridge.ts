@@ -7,7 +7,7 @@ import { setTransitionMode, type TransitionMode } from '@/features/playback/util
 import { resolveQueueTrack } from '@/features/playback/store/queueTrackView';
 import type { SubsonicOpenArtistRef } from '@/lib/api/subsonicTypes';
 import { showMainWindow } from '@/lib/api/miniPlayer';
-import { toMini, type MiniTrackInfo } from '@/features/miniPlayer/utils/miniTrackInfo';
+import { miniFormatText, toMini, type MiniTrackInfo } from '@/features/miniPlayer/utils/miniTrackInfo';
 import { getHubRemote, hubRemoteVolumeFixed, hubTransferTo, remotePosition, trackFromRemoteState, useHubStore } from '@/features/hub';
 
 export type { MiniTrackInfo } from '@/features/miniPlayer/utils/miniTrackInfo';
@@ -23,6 +23,8 @@ export interface MiniHubInfo {
 
 export interface MiniSyncPayload {
   track: MiniTrackInfo | null;
+  /** "FLAC · 1411 kbps · 24/96 kHz" for the shown track; null/absent when unknown. */
+  format?: string | null;
   queue: MiniTrackInfo[];
   queueIndex: number;
   queueServerId: string | null;
@@ -30,8 +32,8 @@ export interface MiniSyncPayload {
   volume: number;
   /** The active hub player is a phone or TV that sets its own volume (absent: false). */
   volumeFixed?: boolean;
-  /** Bit-perfect (Native Hi-Res Playback) is on: no software volume (absent: false). */
-  volumeBitPerfect?: boolean;
+  /** Bit-perfect (Native Hi-Res Playback) is on: no software volume, crossfade or AutoDJ (absent: false). */
+  bitPerfect?: boolean;
   gaplessEnabled: boolean;
   crossfadeEnabled: boolean;
   crossfadeSecs: number;
@@ -74,13 +76,14 @@ function snapshot(): MiniSyncPayload {
   const shownTrack = remoteTrack ?? s.currentTrack;
   return {
     track: shownTrack ? toMini(shownTrack) : null,
+    format: miniFormatText(shownTrack, s.resolvedStreamFormat),
     queue: windowed.map(toMini),
     queueIndex: idx - start, // local position within the windowed slice
     queueServerId: s.queueServerId ?? null,
     isPlaying: remote ? remote.state.playing === true : s.isPlaying,
     volume: remote && typeof remote.state.volume === 'number' ? remote.state.volume : s.volume,
     volumeFixed: hubRemoteVolumeFixed(remote),
-    volumeBitPerfect: !!a.enableHiRes,
+    bitPerfect: !!a.enableHiRes,
     gaplessEnabled: !!a.gaplessEnabled,
     crossfadeEnabled: !!a.crossfadeEnabled,
     crossfadeSecs: a.crossfadeSecs,
@@ -119,12 +122,13 @@ export function initMiniPlayerBridgeOnMain(): () => void {
       payload.track?.serverId ?? '',
       payload.isPlaying,
       payload.track?.starred ?? '',
+      payload.format ?? '',
       (payload.track?.artists ?? []).map((a: SubsonicOpenArtistRef) => a.id ?? a.name).join('|'),
       payload.queueIndex,
       payload.queueServerId ?? '',
       payload.volume,
       payload.volumeFixed,
-      payload.volumeBitPerfect,
+      payload.bitPerfect,
       payload.gaplessEnabled,
       payload.crossfadeEnabled,
       payload.crossfadeSecs,
@@ -145,6 +149,8 @@ export function initMiniPlayerBridgeOnMain(): () => void {
       || state.queueIndex !== prev.queueIndex
       || state.queueItems !== prev.queueItems
       || state.queueServerId !== prev.queueServerId
+      // The decoded format arrives after the track change, so it needs its own trigger.
+      || state.resolvedStreamFormat !== prev.resolvedStreamFormat
       || state.volume !== prev.volume) {
       push();
     }

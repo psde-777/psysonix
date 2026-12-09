@@ -173,11 +173,15 @@ export const commands = {
 	/**
 	 *  Start or stop the spectrum feed.
 	 *
+	 *  Several windows can show a visualiser at once (main and mini), so a caller may
+	 *  name itself with `consumer` (default `"main"`); the feed stays on until every
+	 *  consumer has released it.
+	 *
 	 *  Idempotent by design: only the inactive→active edge starts an analyzer task.
 	 *  Repeated `true` calls update FPS/responsiveness atomics in place, preserving
 	 *  the running analyzer's envelope state; `false` stops the current generation.
 	 */
-	audioSpectrumSetActive: (active: boolean, fps: number | null, responsiveness: number | null) => __TAURI_INVOKE<void>("audio_spectrum_set_active", { active, fps, responsiveness }),
+	audioSpectrumSetActive: (active: boolean, fps: number | null, responsiveness: number | null, consumer: string | null) => __TAURI_INVOKE<void>("audio_spectrum_set_active", { active, fps, responsiveness, consumer }),
 	/**  Proxy: fetches https://autoeq.app/entries via Rust to bypass WebView CORS restrictions. */
 	autoeqEntries: () => typedError<string, string>(__TAURI_INVOKE("autoeq_entries")),
 	/**  Fetches the AutoEQ FixedBandEQ profile for a specific headphone from GitHub raw content. */
@@ -749,13 +753,17 @@ export const commands = {
 	 */
 	setMiniPlayerDecorations: (decorations: boolean) => typedError<null, string>(__TAURI_INVOKE("set_mini_player_decorations", { decorations })),
 	/**
-	 *  Resize the mini player window (logical pixels). Used when toggling the
-	 *  queue panel to expand/collapse without a capability dance. Optional
-	 *  `minWidth` / `minHeight` adjust the window's resize floor so the user
-	 *  can't shrink past the layout's minimum (e.g. 2 visible queue rows when
-	 *  the queue panel is open).
+	 *  Fit the mini player to its content and lock it there.
+	 *
+	 *  The frontend measures the layout and its viewport in CSS pixels; the
+	 *  conversion to window pixels happens here, where the real window size is known.
+	 *
+	 *  The window is never user-resizable: width and height are both fitted, then
+	 *  pinned (min = max for width; min = size and non-resizable for height). The
+	 *  queue panel is part of the content, so opening it makes this fit a taller
+	 *  window, and closing it a shorter one, always with the same width.
 	 */
-	resizeMiniPlayer: (width: number | null, height: number | null, minWidth: number | null, minHeight: number | null) => typedError<null, string>(__TAURI_INVOKE("resize_mini_player", { width, height, minWidth, minHeight })),
+	fitMiniPlayer: (contentCssWidth: number | null, viewportCssWidth: number | null, contentCssHeight: number | null, viewportCssHeight: number | null) => typedError<null, string>(__TAURI_INVOKE("fit_mini_player", { contentCssWidth, viewportCssWidth, contentCssHeight, viewportCssHeight })),
 	/**
 	 *  Unminimize + show + focus the main window. Called from the mini player's
 	 *  "expand" button. Can't rely on a JS event bridge here because the main

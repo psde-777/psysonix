@@ -1,5 +1,10 @@
 import type { SubsonicOpenArtistRef } from '@/lib/api/subsonicTypes';
 import type { Track } from '@/lib/media/trackTypes';
+import {
+  effectiveAudioFormat,
+  effectiveAudioFormatParts,
+  type ResolvedStreamFormat,
+} from '@/lib/media/streamFormat';
 
 export interface MiniTrackInfo {
   id: string;
@@ -36,4 +41,19 @@ export function toMini(t: Track): MiniTrackInfo {
     year: t.year,
     explicitStatus: t.explicitStatus,
   };
+}
+
+/**
+ * One-line "FLAC · 1411 kbps · 24/96 kHz" for the mini player, or `null` when
+ * nothing is known. Same merge of server metadata and the live decoded format
+ * that the Now Playing hero uses, so the two never disagree (a transcoded
+ * stream shows what is actually playing, with its bit rate as a "≤" cap).
+ */
+export function miniFormatText(
+  track: Pick<Track, 'id' | 'suffix' | 'bitRate' | 'samplingRate' | 'bitDepth'> | null | undefined,
+  resolved: ResolvedStreamFormat | null | undefined,
+): string | null {
+  if (!track) return null;
+  const parts = effectiveAudioFormatParts(effectiveAudioFormat(track, resolved));
+  return parts.length > 0 ? parts.join(' · ') : null;
 }
