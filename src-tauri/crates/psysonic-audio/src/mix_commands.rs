@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use tauri::{AppHandle, State};
 
-use super::bit_perfect::{set_bit_perfect, sink_gain};
+use super::bit_perfect::{bit_perfect_active, set_bit_perfect, sink_gain};
 use super::engine::AudioEngine;
 use super::helpers::*;
 use super::ipc::{maybe_emit_normalization_state, NormalizationStatePayload};
@@ -178,6 +178,11 @@ pub fn audio_set_gapless(enabled: bool, state: State<'_, AudioEngine>) {
 #[tauri::command]
 #[specta::specta]
 pub fn audio_begin_outgoing_fade(fade_secs: f32, state: State<'_, AudioEngine>) {
+    // Bit-perfect: ducking the sink is a gain envelope on the samples. The
+    // handoff that follows stops the outgoing sink without a fade instead.
+    if bit_perfect_active() {
+        return;
+    }
     let fade_secs = fade_secs.clamp(0.1, 12.0);
     let cur = state.current.lock().unwrap();
     let Some(sink) = cur.sink.as_ref() else {
