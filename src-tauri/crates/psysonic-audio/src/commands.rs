@@ -10,6 +10,9 @@ use rodio::Source;
 use tauri::{AppHandle, Emitter, State};
 
 use super::decode::build_source;
+use super::bit_perfect::{
+    bit_perfect_active, eq_enabled_flag, hard_cut_fade_in, set_bit_perfect, sink_gain,
+};
 use super::engine::AudioEngine;
 use super::helpers::*;
 use super::hi_res_blend::{self, OutgoingBlendSnapshot};
@@ -109,6 +112,10 @@ pub async fn audio_play(
     app: AppHandle,
     state: State<'_, AudioEngine>,
 ) -> Result<(), String> {
+    // Hi-Res is the user-facing bit-perfect mode. `audio_set_bit_perfect` keeps
+    // this in step with the setting; setting it here too means a play call can
+    // never run with a stale flag.
+    set_bit_perfect(hi_res_enabled);
     let start_paused = start_paused.unwrap_or(false);
     let require_start_seek = require_start_seek.unwrap_or(false);
     let start_secs = start_secs.unwrap_or(0.0).max(0.0);
@@ -304,8 +311,10 @@ pub async fn audio_play(
 
     // Manual skips bypass crossfade unless AutoDJ smooth skip requests a full blend.
     let manual_blend = manual && manual_autodj_blend.unwrap_or(false);
-    let crossfade_enabled =
-        state.crossfade_enabled.load(Ordering::Relaxed) && (!manual || manual_blend);
+    // Bit-perfect never crossfades: mixing two tracks is arithmetic on samples.
+    let crossfade_enabled = state.crossfade_enabled.load(Ordering::Relaxed)
+        && (!manual || manual_blend)
+        && !bit_perfect_active();
     // Per-transition override (dynamic crossfade) caps the fade for this swap;
     // otherwise fall back to the global crossfade length. Both clamped the same.
     let crossfade_secs_val = if let Some(override_secs) = crossfade_secs_override {
@@ -334,7 +343,7 @@ pub async fn audio_play(
     let fade_in_dur = if crossfade_enabled {
         Duration::from_secs_f32(actual_fade_secs)
     } else {
-        Duration::from_millis(5)
+        hard_cut_fade_in(bit_perfect_active())
     };
 
     // Outgoing (Track A) fade-out, decoupled from B's fade-in. Defaults to
@@ -350,7 +359,8 @@ pub async fn audio_play(
         0.0
     };
 
-    let blend_rate = hi_res_blend::blend_rate_hz(
+    let blend_rate = hi_res_blend::blend_rate_for_mode(
+        bit_perfect_active(),
         hi_res_enabled,
         crossfade_enabled || (gapless && !manual),
         hi_res_crossfade_resample_hz,
@@ -522,7 +532,7 @@ pub async fn audio_play(
     if state.generation.load(Ordering::SeqCst) != gen {
         return Ok(());
     }
-    sink.set_volume(effective_volume);
+    sink.set_volume(sink_gain(effective_volume));
 
     // ── Sink pre-fill for hi-res tracks ──────────────────────────────────────
     // At sample rates > 48 kHz the hardware quantum is larger and the first
@@ -927,15 +937,21 @@ pub async fn audio_chain_preload(
     // samples_played when the chained track becomes active.
     let chain_counter = Arc::new(AtomicU64::new(0));
     // Always 0 unless hi-res gapless blend resampling is active.
-    let blend_rate =
-        hi_res_blend::blend_rate_hz(hi_res_enabled, hi_res_enabled, hi_res_crossfade_resample_hz);
+    let blend_rate = hi_res_blend::blend_rate_for_mode(
+        bit_perfect_active(),
+        hi_res_enabled,
+        hi_res_enabled,
+        hi_res_crossfade_resample_hz,
+    );
     let target_rate: u32 = blend_rate.unwrap_or(0);
     let format_hint = url_format_hint(&url);
     let built = build_source(
         (*raw_bytes).clone(),
         duration_hint,
         state.eq_gains.clone(),
-        state.eq_enabled.clone(),
+        // Same EQ rule as `audio_play`: a gapless-chained track must not get EQ
+        // in bit-perfect mode either.
+        eq_enabled_flag(bit_perfect_active(), &state.eq_enabled),
         state.eq_pre_gain.clone(),
         state.playback_rate.clone(),
         done_next.clone(),

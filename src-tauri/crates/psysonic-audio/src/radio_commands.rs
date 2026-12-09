@@ -11,6 +11,7 @@ use rodio::Source;
 use tauri::{AppHandle, Emitter, State};
 
 use super::decode::SizedDecoder;
+use super::bit_perfect::{bit_perfect_active, eq_enabled_flag, hard_cut_fade_in, sink_gain};
 use super::engine::{audio_http_client, AudioEngine};
 use super::helpers::{content_type_to_hint, MASTER_HEADROOM};
 use super::playback_rate::PlaybackRateAtomics;
@@ -170,10 +171,10 @@ pub async fn audio_play_radio(
     let eq_src = EqSource::new(
         dyn_src,
         state.eq_gains.clone(),
-        state.eq_enabled.clone(),
+        eq_enabled_flag(bit_perfect_active(), &state.eq_enabled),
         state.eq_pre_gain.clone(),
     );
-    let fade_in = EqualPowerFadeIn::new(eq_src, Duration::from_millis(5));
+    let fade_in = EqualPowerFadeIn::new(eq_src, hard_cut_fade_in(bit_perfect_active()));
     let fade_out = TriggeredFadeOut::new(fade_in, fadeout_trigger.clone(), fadeout_samples.clone());
     let notifying = NotifyingSource::new(fade_out, done_flag.clone());
     let counting = CountingSource::new(notifying, state.samples_played.clone());
@@ -188,7 +189,9 @@ pub async fn audio_play_radio(
     if state.generation.load(Ordering::SeqCst) != gen {
         return Ok(());
     }
-    sink.set_volume((volume.clamp(0.0, 1.0) * MASTER_HEADROOM).clamp(0.0, 1.0));
+    sink.set_volume(sink_gain(
+        (volume.clamp(0.0, 1.0) * MASTER_HEADROOM).clamp(0.0, 1.0),
+    ));
     sink.append(boosted);
 
     if state.generation.load(Ordering::SeqCst) != gen {

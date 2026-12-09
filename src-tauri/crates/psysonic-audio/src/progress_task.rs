@@ -10,6 +10,7 @@ use std::time::{Duration, Instant};
 
 use tauri::{AppHandle, Emitter, Runtime};
 
+use super::bit_perfect::{bit_perfect_active, sink_gain};
 use super::engine::{AudioCurrent, PendingSeekState};
 use super::helpers::{ramp_sink_volume, ProgressPayload, MASTER_HEADROOM};
 use super::playback_rate::{effective_duration_secs, effective_position_secs, PlaybackRateAtomics};
@@ -225,9 +226,10 @@ pub(crate) fn spawn_progress_task<E: ProgressEmitter>(
                     // must only be called at the boundary, not at preload.
                     {
                         let mut cur = current_arc.lock().unwrap();
-                        let prev_effective =
+                        let prev_effective = sink_gain(
                             (cur.base_volume * cur.replay_gain_linear * MASTER_HEADROOM)
-                                .clamp(0.0, 1.0);
+                                .clamp(0.0, 1.0),
+                        );
                         cur.replay_gain_linear = info.replay_gain_linear;
                         cur.base_volume = info.base_volume;
                         cur.duration_secs = info.duration_secs;
@@ -235,9 +237,10 @@ pub(crate) fn spawn_progress_task<E: ProgressEmitter>(
                         cur.play_started = Some(Instant::now());
                         cur.streaming_seek = None;
                         if let Some(sink) = &cur.sink {
-                            let effective =
+                            let effective = sink_gain(
                                 (cur.base_volume * cur.replay_gain_linear * MASTER_HEADROOM)
-                                    .clamp(0.0, 1.0);
+                                    .clamp(0.0, 1.0),
+                            );
                             ramp_sink_volume(Arc::clone(sink), prev_effective, effective);
                         }
                     }
@@ -348,7 +351,8 @@ pub(crate) fn spawn_progress_task<E: ProgressEmitter>(
             // like crossfade-off here: only emit `audio:ended` on real source
             // exhaustion (above) or the watchdog — never the early timer.
             let cf_enabled = crossfade_enabled_arc.load(Ordering::Relaxed)
-                && !autodj_suppress_arc.load(Ordering::Relaxed);
+                && !autodj_suppress_arc.load(Ordering::Relaxed)
+                && !bit_perfect_active();
             let cf_secs =
                 f32::from_bits(crossfade_secs_arc.load(Ordering::Relaxed)).clamp(0.5, 12.0) as f64;
             let end_threshold = if cf_enabled { cf_secs.max(1.0) } else { 1.0 };

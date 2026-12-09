@@ -10,6 +10,7 @@ use ringbuf::traits::Split;
 use ringbuf::HeapRb;
 use tauri::{AppHandle, State};
 
+use super::bit_perfect::{bit_perfect_active, sink_gain};
 use super::engine::{audio_http_client, AudioEngine};
 use super::helpers::{
     cancel_sink_volume_ramp, cancel_transport_sink_volume_ramp,
@@ -87,7 +88,12 @@ fn finish_failed_seek(
 pub fn audio_pause(fade_secs: Option<f32>, state: State<'_, AudioEngine>) {
     cancel_sink_volume_ramp();
     cancel_transport_sink_volume_ramp();
-    let fade_secs = sanitize_pause_resume_fade_secs(fade_secs);
+    // Bit-perfect: a pause/resume fade is a gain envelope on the samples.
+    let fade_secs = if bit_perfect_active() {
+        None
+    } else {
+        sanitize_pause_resume_fade_secs(fade_secs)
+    };
     if let Some(fade_secs) = fade_secs {
         let sink = {
             let cur = state.current.lock().unwrap();
@@ -151,7 +157,11 @@ pub async fn audio_resume(
 ) -> Result<(), String> {
     cancel_sink_volume_ramp();
     cancel_transport_sink_volume_ramp();
-    let fade_secs = sanitize_pause_resume_fade_secs(fade_secs);
+    let fade_secs = if bit_perfect_active() {
+        None
+    } else {
+        sanitize_pause_resume_fade_secs(fade_secs)
+    };
     // If a preview is running, cancel it first — otherwise sink.play() on the
     // main sink would mix on top of the preview sink.
     preview_clear_for_new_main_playback(&state, &app);
@@ -201,8 +211,9 @@ pub async fn audio_resume(
             if sink.empty() {
                 return Err("audio sink not ready".to_string());
             }
-            let target =
-                (cur.base_volume * cur.replay_gain_linear * MASTER_HEADROOM).clamp(0.0, 1.0);
+            let target = sink_gain(
+                (cur.base_volume * cur.replay_gain_linear * MASTER_HEADROOM).clamp(0.0, 1.0),
+            );
             if sink.is_paused() {
                 let pos = cur.paused_at.unwrap_or(cur.seek_offset);
                 if fade_secs.is_some() {
@@ -232,9 +243,9 @@ pub async fn audio_resume(
                 .as_ref()
                 .is_some_and(|active_sink| Arc::ptr_eq(active_sink, &completion_sink))
             {
-                completion_sink.set_volume(
+                completion_sink.set_volume(sink_gain(
                     (cur.base_volume * cur.replay_gain_linear * MASTER_HEADROOM).clamp(0.0, 1.0),
-                );
+                ));
             }
         });
     }

@@ -6,6 +6,7 @@ use std::sync::Arc;
 
 use tauri::{AppHandle, State};
 
+use super::bit_perfect::{set_bit_perfect, sink_gain};
 use super::engine::AudioEngine;
 use super::helpers::*;
 use super::ipc::{maybe_emit_normalization_state, NormalizationStatePayload};
@@ -17,8 +18,9 @@ pub fn audio_set_volume(volume: f32, state: State<'_, AudioEngine>) {
     cur.base_volume = volume.clamp(0.0, 1.0);
     if let Some(sink) = &cur.sink {
         let prev_effective = sink_volume_now(sink);
-        let next_effective =
-            (cur.base_volume * cur.replay_gain_linear * MASTER_HEADROOM).clamp(0.0, 1.0);
+        let next_effective = sink_gain(
+            (cur.base_volume * cur.replay_gain_linear * MASTER_HEADROOM).clamp(0.0, 1.0),
+        );
         ramp_sink_volume(Arc::clone(sink), prev_effective, next_effective);
     }
 }
@@ -115,7 +117,7 @@ pub fn audio_update_replay_gain(
     cur.base_volume = volume.clamp(0.0, 1.0);
     if let Some(sink) = &cur.sink {
         let prev_effective = sink_volume_now(sink);
-        ramp_sink_volume(Arc::clone(sink), prev_effective, effective);
+        ramp_sink_volume(Arc::clone(sink), prev_effective, sink_gain(effective));
     }
     drop(cur);
     maybe_emit_normalization_state(
@@ -137,6 +139,22 @@ pub fn audio_set_eq(gains: [f32; 10], enabled: bool, pre_gain: f32, state: State
         .store(pre_gain.clamp(-30.0, 6.0).to_bits(), Ordering::Relaxed);
     for (i, &gain) in gains.iter().enumerate() {
         state.eq_gains[i].store(gain.clamp(-12.0, 12.0).to_bits(), Ordering::Relaxed);
+    }
+}
+
+/// Keep the engine's bit-perfect flag in step with the "Native Hi-Res
+/// Playback" setting. `audio_play` also sets it, but the slider, resume and
+/// radio paths can run before the next play call.
+#[tauri::command]
+#[specta::specta]
+pub fn audio_set_bit_perfect(enabled: bool, state: State<'_, AudioEngine>) {
+    set_bit_perfect(enabled);
+    // Re-apply the sink volume now so toggling takes effect on the live stream.
+    let cur = state.current.lock().unwrap();
+    if let Some(sink) = &cur.sink {
+        let linear = (cur.base_volume * cur.replay_gain_linear * MASTER_HEADROOM).clamp(0.0, 1.0);
+        let prev = sink_volume_now(sink);
+        ramp_sink_volume(Arc::clone(sink), prev, sink_gain(linear));
     }
 }
 

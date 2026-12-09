@@ -70,7 +70,8 @@ pub fn effective_pitch(atomics: &PlaybackRateAtomics) -> f32 {
 }
 
 pub fn is_effect_active(atomics: &PlaybackRateAtomics) -> bool {
-    if !atomics.enabled.load(Ordering::Relaxed) {
+    // Speed/pitch changes resample the signal; bit-perfect output never does.
+    if crate::bit_perfect::bit_perfect_active() || !atomics.enabled.load(Ordering::Relaxed) {
         return false;
     }
     let speed = atomics.load_speed();

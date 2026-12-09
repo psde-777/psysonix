@@ -402,13 +402,20 @@ async fn build_source_from_play_input(
     let target_rate: u32 = *resample_target_hz;
     // 0 = device unknown; the source is then left at its own channel count.
     let target_channels: u16 = crate::engine::output_device_channels(state);
+    // Bit-perfect: the EQ biquads (and pre-gain) must not touch the samples. A
+    // private always-off flag keeps the shared `eq_enabled` setting intact for
+    // when bit-perfect is switched off again.
+    let eq_enabled = crate::bit_perfect::eq_enabled_flag(
+        crate::bit_perfect::bit_perfect_active(),
+        &state.eq_enabled,
+    );
     let mut is_seekable = true;
     let mut built = match play_input {
         PlayInput::Bytes(data) => build_source(
             data,
             *duration_hint,
             state.eq_gains.clone(),
-            state.eq_enabled.clone(),
+            eq_enabled.clone(),
             state.eq_pre_gain.clone(),
             state.playback_rate.clone(),
             done_flag.clone(),
@@ -450,7 +457,7 @@ async fn build_source_from_play_input(
                 decoder,
                 *duration_hint,
                 state.eq_gains.clone(),
-                state.eq_enabled.clone(),
+                eq_enabled.clone(),
                 state.eq_pre_gain.clone(),
                 state.playback_rate.clone(),
                 done_flag.clone(),
@@ -484,7 +491,7 @@ async fn build_source_from_play_input(
                 decoder,
                 *duration_hint,
                 state.eq_gains.clone(),
-                state.eq_enabled.clone(),
+                eq_enabled.clone(),
                 state.eq_pre_gain.clone(),
                 state.playback_rate.clone(),
                 done_flag.clone(),

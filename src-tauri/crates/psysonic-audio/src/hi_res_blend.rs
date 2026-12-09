@@ -7,6 +7,7 @@ use std::time::{Duration, Instant};
 
 use tauri::{AppHandle, State};
 
+use super::bit_perfect::sink_gain;
 use super::engine::AudioEngine;
 use super::play_input::{url_format_hint, PlayInput};
 use super::playback_rate::raw_counter_samples_for_content_position;
@@ -34,6 +35,25 @@ pub(crate) fn blend_rate_hz(
         BLEND_44100 | BLEND_88200 | BLEND_96000 => Some(raw),
         _ => Some(BLEND_44100),
     }
+}
+
+/// [`blend_rate_hz`] with bit-perfect applied: never a blend rate.
+///
+/// A blend rate resamples the track to a fixed Hz so crossfade and gapless can
+/// join tracks of different rates. That is resampling, which bit-perfect output
+/// never does. With no blend rate a gapless join across a rate change is skipped
+/// ("gapless chain skipped: next track rate ≠ stream") and the next track opens
+/// the stream at its own native rate instead.
+pub(crate) fn blend_rate_for_mode(
+    bit_perfect: bool,
+    hi_res_enabled: bool,
+    transition_blend_active: bool,
+    hz: Option<u32>,
+) -> Option<u32> {
+    if bit_perfect {
+        return None;
+    }
+    blend_rate_hz(hi_res_enabled, transition_blend_active, hz)
 }
 
 pub(crate) struct OutgoingBlendSnapshot {
@@ -197,7 +217,7 @@ pub(crate) async fn spawn_outgoing_blend_resample(
         return Ok(());
     }
     let effective_volume = (snap.base_volume * snap.gain_linear).clamp(0.0, 1.0);
-    sink.set_volume(effective_volume);
+    sink.set_volume(sink_gain(effective_volume));
     sink.append(ps.built.source);
 
     if ps.is_seekable && snap.position_secs > 0.05 {
@@ -310,7 +330,7 @@ pub(crate) async fn rebuild_current_track_at_blend_rate(
         return Ok(());
     }
     let effective_volume = (snap.base_volume * snap.gain_linear).clamp(0.0, 1.0);
-    sink.set_volume(effective_volume);
+    sink.set_volume(sink_gain(effective_volume));
     sink.pause();
     let config = state
         .stream_handle
@@ -384,6 +404,31 @@ pub(crate) async fn rebuild_current_track_at_blend_rate(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn bit_perfect_never_gets_a_blend_rate() {
+        // Hi-Res is the bit-perfect mode, so every combination the old code
+        // turned into a resampling blend must now be "no blend".
+        for hz in [None, Some(44_100), Some(88_200), Some(96_000)] {
+            for active in [false, true] {
+                assert_eq!(blend_rate_for_mode(true, true, active, hz), None);
+            }
+        }
+    }
+
+    #[test]
+    fn outside_bit_perfect_the_blend_rate_is_unchanged() {
+        for hz in [None, Some(44_100), Some(88_200), Some(96_000), Some(12_345)] {
+            for hi_res in [false, true] {
+                for active in [false, true] {
+                    assert_eq!(
+                        blend_rate_for_mode(false, hi_res, active, hz),
+                        blend_rate_hz(hi_res, active, hz)
+                    );
+                }
+            }
+        }
+    }
 
     #[test]
     fn blend_rate_inactive_without_hi_res_or_transition() {

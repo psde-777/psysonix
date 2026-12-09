@@ -358,3 +358,137 @@ fn an_itunsmpb_trimmed_mp3_reports_its_end_through_the_gapless_converter() {
         stalled.len()
     );
 }
+
+// ── Bit-perfect: the source chain must hand the decoder's samples through ────
+//
+// These build the real `build_source` chain (decode → trim → rate → EQ →
+// fade-in → fade-out → spectrum tap → notify → count) and compare what comes
+// out with the integers that went into the file. They use the same arguments
+// bit-perfect mode produces: EQ off, no playback-rate effect, no fade-in, no
+// resampling. They never flip the process-global bit-perfect flag.
+
+/// 24-bit PCM WAV, interleaved stereo. Each sample is the low 24 bits of the
+/// `i32`, little-endian.
+fn pcm24_stereo_wav(interleaved: &[i32], sample_rate: u32) -> Vec<u8> {
+    let channels: u16 = 2;
+    let bytes_per_sample: u32 = 3;
+    let data_size = interleaved.len() as u32 * bytes_per_sample;
+    let mut out = Vec::with_capacity(44 + data_size as usize);
+    out.extend_from_slice(b"RIFF");
+    out.extend_from_slice(&(36 + data_size).to_le_bytes());
+    out.extend_from_slice(b"WAVE");
+    out.extend_from_slice(b"fmt ");
+    out.extend_from_slice(&16u32.to_le_bytes());
+    out.extend_from_slice(&1u16.to_le_bytes()); // PCM
+    out.extend_from_slice(&channels.to_le_bytes());
+    out.extend_from_slice(&sample_rate.to_le_bytes());
+    out.extend_from_slice(&(sample_rate * bytes_per_sample * channels as u32).to_le_bytes());
+    out.extend_from_slice(&(channels * bytes_per_sample as u16).to_le_bytes());
+    out.extend_from_slice(&24u16.to_le_bytes());
+    out.extend_from_slice(b"data");
+    out.extend_from_slice(&data_size.to_le_bytes());
+    for s in interleaved {
+        out.extend_from_slice(&s.to_le_bytes()[..3]);
+    }
+    out
+}
+
+/// Deterministic full-range 24-bit signal: the extremes first, then an LCG so
+/// every bit position gets exercised.
+fn full_range_24_bit_signal(frames: usize) -> Vec<i32> {
+    const MIN: i32 = -8_388_608;
+    const MAX: i32 = 8_388_607;
+    let mut v = vec![MIN, MAX, MAX, MIN, 0, 0, 1, -1, MIN + 1, MAX - 1];
+    let mut state: u32 = 0x1234_5678;
+    while v.len() < frames * 2 {
+        state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        // Top 24 bits of the LCG, sign-extended.
+        v.push((state as i32) >> 8);
+    }
+    v.truncate(frames * 2);
+    v
+}
+
+fn build_24_bit_96k_source(
+    wav: Vec<u8>,
+    eq_enabled_on: bool,
+    eq_pre_gain_db: f32,
+    fade_in: Duration,
+) -> BuiltSource {
+    let (eq_gains, eq_enabled, eq_pre_gain, playback_rate, done_flag, sample_counter) =
+        default_source_args();
+    eq_enabled.store(eq_enabled_on, Ordering::Relaxed);
+    eq_pre_gain.store(eq_pre_gain_db.to_bits(), Ordering::Relaxed);
+    build_source(
+        wav,
+        0.0,
+        eq_gains,
+        eq_enabled,
+        eq_pre_gain,
+        playback_rate,
+        done_flag,
+        fade_in,
+        sample_counter,
+        0, // no resampling: keep the file's own rate
+        0, // no device channel count: no fold
+        Some("wav"),
+        true, // hi-res
+    )
+    .expect("24-bit WAV must build")
+}
+
+#[test]
+fn bit_perfect_chain_passes_24_bit_96k_stereo_through_bit_for_bit() {
+    let _globals = crate::spectrum::tests::lock_globals();
+    let signal = full_range_24_bit_signal(8192);
+    let wav = pcm24_stereo_wav(&signal, 96_000);
+
+    let built = build_24_bit_96k_source(wav, false, 0.0, Duration::ZERO);
+    assert_eq!(built.output_rate, 96_000, "native rate must be kept");
+    assert_eq!(built.output_channels, 2);
+
+    // 24-bit integers are exactly representable in f32 and 2^23 is a power of
+    // two, so the expected value is exact, not approximate.
+    let expected: Vec<f32> = signal.iter().map(|&s| s as f32 / 8_388_608.0).collect();
+    let actual: Vec<f32> = built.source.collect();
+
+    assert_eq!(actual.len(), expected.len(), "no samples added or dropped");
+    for (i, (a, e)) in actual.iter().zip(&expected).enumerate() {
+        assert_eq!(
+            a.to_bits(),
+            e.to_bits(),
+            "sample {i} changed: got {a:e}, file has {e:e}"
+        );
+    }
+}
+
+#[test]
+fn the_test_can_tell_when_the_chain_alters_samples_fade_in() {
+    // Guards against a vacuous pass: the same comparison must FAIL when the
+    // normal 5 ms hard-cut fade-in is left on.
+    let _globals = crate::spectrum::tests::lock_globals();
+    let signal = full_range_24_bit_signal(8192);
+    let wav = pcm24_stereo_wav(&signal, 96_000);
+    let built = build_24_bit_96k_source(wav, false, 0.0, Duration::from_millis(5));
+    let expected: Vec<f32> = signal.iter().map(|&s| s as f32 / 8_388_608.0).collect();
+    let actual: Vec<f32> = built.source.collect();
+    assert!(
+        actual.iter().zip(&expected).any(|(a, e)| a.to_bits() != e.to_bits()),
+        "a 5 ms fade-in must be detected as a change"
+    );
+}
+
+#[test]
+fn the_test_can_tell_when_the_chain_alters_samples_eq() {
+    // Same guard for the EQ stage: enabled with a pre-gain it must change samples.
+    let _globals = crate::spectrum::tests::lock_globals();
+    let signal = full_range_24_bit_signal(8192);
+    let wav = pcm24_stereo_wav(&signal, 96_000);
+    let built = build_24_bit_96k_source(wav, true, -3.0, Duration::ZERO);
+    let expected: Vec<f32> = signal.iter().map(|&s| s as f32 / 8_388_608.0).collect();
+    let actual: Vec<f32> = built.source.collect();
+    assert!(
+        actual.iter().zip(&expected).any(|(a, e)| a.to_bits() != e.to_bits()),
+        "an enabled EQ must be detected as a change"
+    );
+}

@@ -149,6 +149,12 @@ export const commands = {
 	audioUpdateReplayGain: (volume: number | null, replayGainDb: number | null, replayGainPeak: number | null, loudnessGainDb: number | null, preGainDb: number | null, fallbackDb: number | null) => __TAURI_INVOKE<void>("audio_update_replay_gain", { volume, replayGainDb, replayGainPeak, loudnessGainDb, preGainDb, fallbackDb }),
 	audioSetEq: (gains: [(number | null), (number | null), (number | null), (number | null), (number | null), (number | null), (number | null), (number | null), (number | null), (number | null)], enabled: boolean, preGain: number | null) => __TAURI_INVOKE<void>("audio_set_eq", { gains, enabled, preGain }),
 	audioSetPlaybackRate: (enabled: boolean, strategy: string, speed: number | null, pitchSemitones: number | null) => __TAURI_INVOKE<void>("audio_set_playback_rate", { enabled, strategy, speed, pitchSemitones }),
+	/**
+	 *  Keep the engine's bit-perfect flag in step with the "Native Hi-Res
+	 *  Playback" setting. `audio_play` also sets it, but the slider, resume and
+	 *  radio paths can run before the next play call.
+	 */
+	audioSetBitPerfect: (enabled: boolean) => __TAURI_INVOKE<void>("audio_set_bit_perfect", { enabled }),
 	audioSetCrossfade: (enabled: boolean, secs: number | null) => __TAURI_INVOKE<void>("audio_set_crossfade", { enabled, secs }),
 	audioSetGapless: (enabled: boolean) => __TAURI_INVOKE<void>("audio_set_gapless", { enabled }),
 	/**

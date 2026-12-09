@@ -21,6 +21,7 @@ use std::time::Duration;
 use tauri::Emitter;
 use tauri::Manager;
 
+use super::bit_perfect::sink_gain;
 use super::engine::AudioEngine;
 use super::play_input::{url_format_hint, PlayInput};
 use super::progress_task::spawn_progress_task;
@@ -243,7 +244,7 @@ pub(crate) async fn try_resume_after_device_change(
         return ResumeOutcome::Superseded;
     }
     let effective_volume = (snap.base_volume * snap.gain_linear).clamp(0.0, 1.0);
-    sink.set_volume(effective_volume);
+    sink.set_volume(sink_gain(effective_volume));
     sink.pause();
     if engine.gapless_enabled.load(Ordering::Relaxed) {
         let config = engine
