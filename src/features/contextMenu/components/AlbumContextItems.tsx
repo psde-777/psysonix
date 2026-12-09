@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Play, ListPlus, Heart, Download, ChevronRight, ChevronsRight, User, ListMusic, Star, Flame } from 'lucide-react';
+import { Play, ListPlus, Heart, Download, ChevronRight, ChevronsRight, User, ListMusic, Star, Flame, RefreshCw } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { resolveAlbum, resolveMediaServerId } from '@/features/offline';
 import { star, unstar } from '@/lib/api/subsonicStarRating';
@@ -15,6 +15,8 @@ import { buildAlbumDetailPath, buildArtistDetailPath } from '@/lib/navigation/de
 import { ownedEntityKey, ownedOverrideValue } from '@/lib/util/ownedEntityKey';
 import { ContextShareMenuItem } from '@/features/share';
 import { useShowStarRatings } from '@/store/starRatings';
+import { refreshAlbumCover } from '@/features/contextMenu/utils/refreshAlbumCover';
+import { showToast } from '@/lib/dom/toast';
 
 export default function AlbumContextItems(props: ContextMenuItemsProps) {
   const {
@@ -145,6 +147,16 @@ export default function AlbumContextItems(props: ContextMenuItemsProps) {
                 onSubmenuTriggerMouseLeave={onPlaylistSubmenuTriggerMouseLeave}
                 onDone={closeContextMenu}
               />
+              <div className="context-menu-item" onClick={() => handleAction(async () => {
+                try {
+                  await refreshAlbumCover(album);
+                  showToast(t('contextMenu.refreshCoverDone'));
+                } catch {
+                  showToast(t('contextMenu.refreshCoverError'), 4000, 'error');
+                }
+              })}>
+                <RefreshCw size={14} /> {t('contextMenu.refreshCover')}
+              </div>
               {offlinePolicy.canDownload && (
                 <div className="context-menu-item" onClick={() => handleAction(() => downloadAlbum(album.name, album.id, album.serverId))}>
                   <Download size={14} /> {t('contextMenu.download')}
