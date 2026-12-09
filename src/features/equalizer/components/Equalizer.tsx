@@ -8,8 +8,9 @@ import { useThemeRevision } from '@/lib/themes/themeRevision';
 import { drawCurve } from '@/features/playback/utils/audio/eqCurve';
 import VerticalFader from '@/features/equalizer/components/VerticalFader';
 import AutoEqSection from '@/features/equalizer/components/AutoEqSection';
+import { BitPerfectLock } from '@/features/playback/components/BitPerfectLock';
 
-export default function Equalizer() {
+function EqualizerPanel() {
   const { t } = useTranslation();
   const gains = useEqStore(s => s.gains);
   const enabled = useEqStore(s => s.enabled);
@@ -190,5 +191,14 @@ export default function Equalizer() {
         </div>
       </div>
     </div>
+  );
+}
+
+/** The EQ is bypassed in bit-perfect mode, so the panel is locked while it is on. */
+export default function Equalizer() {
+  return (
+    <BitPerfectLock>
+      <EqualizerPanel />
+    </BitPerfectLock>
   );
 }

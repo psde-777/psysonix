@@ -6,6 +6,7 @@ import { DEFAULT_LOUDNESS_PRE_ANALYSIS_ATTENUATION_DB } from '@/store/authStoreD
 import { LoudnessLufsButtonGroup } from '@/features/settings/components/LoudnessLufsButtonGroup';
 import { SettingsGroup } from '@/features/settings/components/SettingsGroup';
 import { SettingsSubCard, SettingsField, SettingsValue, SettingsCallout } from '@/features/settings/components/SettingsSubCard';
+import { BitPerfectLock } from '@/features/playback/components/BitPerfectLock';
 
 interface Props {
   preAnalysisEffectiveDb: number;
@@ -30,7 +31,7 @@ interface Props {
  * the boxed `SettingsGroup` is title-less — the `SettingsSubSection` header and
  * description name it.
  */
-export function NormalizationBlock({ preAnalysisEffectiveDb, t }: Props) {
+function NormalizationPanel({ preAnalysisEffectiveDb, t }: Props) {
   const auth = useAuthStore();
 
   return (
@@ -167,5 +168,14 @@ export function NormalizationBlock({ preAnalysisEffectiveDb, t }: Props) {
         </SettingsSubCard>
       )}
     </SettingsGroup>
+  );
+}
+
+/** Normalization is a gain on the samples, so it is locked in bit-perfect mode. */
+export function NormalizationBlock(props: Props) {
+  return (
+    <BitPerfectLock>
+      <NormalizationPanel {...props} />
+    </BitPerfectLock>
   );
 }

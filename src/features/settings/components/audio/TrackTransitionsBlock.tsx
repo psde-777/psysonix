@@ -19,6 +19,7 @@ import { SettingsGroup } from '@/features/settings/components/SettingsGroup';
 import { SettingsToggle } from '@/features/settings/components/SettingsToggle';
 import { SettingsSubCard, SettingsField, SettingsRow, SettingsValue } from '@/features/settings/components/SettingsSubCard';
 import { SettingsSegmented, type SegmentedOption } from '@/features/settings/components/SettingsSegmented';
+import { BitPerfectLock } from '@/features/playback/components/BitPerfectLock';
 
 interface Props {
   t: TFunction;
@@ -40,6 +41,8 @@ interface Props {
 export function TrackTransitionsBlock({ t }: Props) {
   const auth = useAuthStore();
   const mode = getTransitionMode(auth);
+  // Bit-perfect never mixes or fades samples: only Off and Gapless apply.
+  const bitPerfect = auth.enableHiRes;
   // While a guest in a live Orbit session, transitions mirror the host's and
   // are re-applied every read tick — let the user see them but not fight the
   // sync. Restored to their own on leave.
@@ -50,8 +53,8 @@ export function TrackTransitionsBlock({ t }: Props) {
   const transitions: SegmentedOption<TransitionMode>[] = [
     { id: 'none', label: t('settings.transitionOff') },
     { id: 'gapless', label: t('settings.gapless') },
-    { id: 'crossfade', label: t('settings.crossfade') },
-    { id: 'autodj', label: t('settings.autoDj') },
+    { id: 'crossfade', label: t('settings.crossfade'), disabled: bitPerfect },
+    { id: 'autodj', label: t('settings.autoDj'), disabled: bitPerfect },
   ];
 
   const overlapCapOptions: SegmentedOption<'auto' | 'limit'>[] = [
@@ -66,6 +69,11 @@ export function TrackTransitionsBlock({ t }: Props) {
           {t('settings.transitionsHostControlled')}
         </div>
       )}
+      {bitPerfect && (
+        <div role="status" style={{ marginBottom: '0.6rem', fontSize: 12, color: 'var(--text-muted)' }}>
+          {t('settings.bitPerfectTransitions')}
+        </div>
+      )}
       <SettingsSegmented
         options={transitions}
         value={mode}
@@ -76,6 +84,7 @@ export function TrackTransitionsBlock({ t }: Props) {
       />
 
       {mode === 'crossfade' && (
+        <BitPerfectLock note={false}>
         <SettingsSubCard style={{ marginTop: '0.85rem' }}>
           <SettingsRow>
             <input
@@ -93,8 +102,10 @@ export function TrackTransitionsBlock({ t }: Props) {
             </SettingsValue>
           </SettingsRow>
         </SettingsSubCard>
+        </BitPerfectLock>
       )}
       {mode === 'autodj' && (
+        <BitPerfectLock note={false}>
         <SettingsSubCard style={{ marginTop: '0.85rem' }}>
           <SettingsField desc={t('settings.autoDjDesc')} />
           <SettingsField
@@ -134,7 +145,9 @@ export function TrackTransitionsBlock({ t }: Props) {
             onChange={auth.setAutodjSmoothSkip}
           />
         </SettingsSubCard>
+        </BitPerfectLock>
       )}
+      <BitPerfectLock note={false}>
       <SettingsSubCard style={{ marginTop: '0.85rem' }}>
         <SettingsToggle
           label={t('settings.pauseResumeFade')}
@@ -162,6 +175,7 @@ export function TrackTransitionsBlock({ t }: Props) {
           </SettingsField>
         )}
       </SettingsSubCard>
+      </BitPerfectLock>
     </SettingsGroup>
   );
 }

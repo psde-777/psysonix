@@ -14,7 +14,7 @@ import { NormalizationBlock } from '@/features/settings/components/audio/Normali
 import { PlaybackRateBlock } from '@/features/settings/components/audio/PlaybackRateBlock';
 import { TrackTransitionsBlock } from '@/features/settings/components/audio/TrackTransitionsBlock';
 import { TrackPreviewsSection } from '@/features/settings/components/audio/TrackPreviewsSection';
-import { HiResCrossfadeResampleBlock } from '@/features/settings/components/audio/HiResCrossfadeResampleBlock';
+import { SettingsSubCard } from '@/features/settings/components/SettingsSubCard';
 
 export function AudioTab() {
   const { t } = useTranslation();
@@ -88,12 +88,13 @@ export function AudioTab() {
               checked={auth.enableHiRes}
               onChange={auth.setEnableHiRes}
             />
-            <HiResCrossfadeResampleBlock
-              enabled={auth.enableHiRes}
-              resampleHz={auth.hiResCrossfadeResampleHz}
-              onResampleHzChange={auth.setHiResCrossfadeResampleHz}
-              t={t}
-            />
+            {auth.enableHiRes && (
+              <SettingsSubCard style={{ marginTop: '0.85rem' }}>
+                <div role="status" style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                  {t('settings.bitPerfectExplain')}
+                </div>
+              </SettingsSubCard>
+            )}
           </SettingsGroup>
         </div>
       </SettingsSubSection>

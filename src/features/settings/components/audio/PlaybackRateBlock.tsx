@@ -24,6 +24,7 @@ import { useAuthStore } from '@/store/authStore';
 import { isOrbitPlaybackSyncActive } from '@/features/orbit';
 import { SettingsToggle } from '@/features/settings/components/SettingsToggle';
 import { SettingsSubCard } from '@/features/settings/components/SettingsSubCard';
+import { BitPerfectLock } from '@/features/playback/components/BitPerfectLock';
 
 interface Props {
   t: TFunction;
@@ -31,7 +32,7 @@ interface Props {
   showEnable?: boolean;
 }
 
-export function PlaybackRateControls({ t, showEnable = true }: Props) {
+function PlaybackRatePanel({ t, showEnable = true }: Props) {
   const compact = !showEnable;
   const enabled = usePlaybackRateStore(s => s.enabled);
   const strategy = usePlaybackRateStore(s => s.strategy);
@@ -288,6 +289,15 @@ export function PlaybackRateControls({ t, showEnable = true }: Props) {
           : <SettingsSubCard style={{ marginTop: '0.85rem' }}>{body}</SettingsSubCard>;
       })()}
     </div>
+  );
+}
+
+/** Speed and pitch resample the signal, so they are locked in bit-perfect mode. */
+export function PlaybackRateControls(props: Props) {
+  return (
+    <BitPerfectLock>
+      <PlaybackRatePanel {...props} />
+    </BitPerfectLock>
   );
 }
 
