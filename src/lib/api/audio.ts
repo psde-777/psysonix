@@ -69,6 +69,10 @@ export function audioSetPlaybackRate(args: {
   return commands.audioSetPlaybackRate(args.enabled, args.strategy, args.speed, args.pitchSemitones);
 }
 
+export function audioSetBitPerfect(args: { enabled: boolean }): Promise<void> {
+  return commands.audioSetBitPerfect(args.enabled);
+}
+
 export function audioSetCrossfade(args: { enabled: boolean; secs: number | null }): Promise<void> {
   return commands.audioSetCrossfade(args.enabled, args.secs);
 }

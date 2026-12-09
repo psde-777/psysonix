@@ -5,6 +5,7 @@ import { Blend, Infinity as InfinityIcon, ListMusic, MoveRight, Shuffle, Volume2
 import type { TFunction } from 'i18next';
 import type { MiniSyncPayload } from '@/features/miniPlayer/utils/miniPlayerBridge';
 import { getTransitionMode } from '@/features/playback/utils/playback/playbackTransition';
+import { volumeLockHintKey, volumeLockReason } from '@/features/playback/utils/volumeLock';
 import { MiniDevicePicker } from '@/features/miniPlayer/components/MiniDevicePicker';
 
 /** The note is wider than the slider the popover is placed for: widen it around the same centre. */
@@ -44,9 +45,12 @@ export function MiniToolbar({
 }: Props) {
   const mode = getTransitionMode(state);
   // A phone or TV playing through the hub sets its volume with its own buttons.
-  const volumeFixed = state.volumeFixed === true;
+  // Bit-perfect (Native Hi-Res Playback) has no software volume; see volumeLock.ts.
+  const volumeLock = volumeLockReason(state.volumeFixed === true, state.volumeBitPerfect === true);
+  const volumeFixed = volumeLock !== null;
+  const volumeHint = t(volumeLockHintKey(volumeLock));
   const volumeTooltip = volumeFixed
-    ? t('player.hubVolumeOnDevice')
+    ? volumeHint
     : volume === 0 ? t('player.volume') : `${t('player.volume')} ${Math.round(volume * 100)}%`;
 
   return (
@@ -61,7 +65,7 @@ export function MiniToolbar({
           data-tauri-drag-region="false"
           data-tooltip={volumeTooltip}
           aria-label={t('player.volume')}
-          aria-description={volumeFixed ? t('player.hubVolumeOnDevice') : undefined}
+          aria-description={volumeFixed ? volumeHint : undefined}
           aria-expanded={volumeOpen}
         >
           {volume === 0 ? <VolumeX size={13} /> : <Volume2 size={13} />}
@@ -74,7 +78,7 @@ export function MiniToolbar({
             data-tauri-drag-region="false"
             role="status"
           >
-            {t('player.hubVolumeOnDevice')}
+            {volumeHint}
           </div>,
           document.body,
         )}

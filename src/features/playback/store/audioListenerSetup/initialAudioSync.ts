@@ -1,4 +1,4 @@
-import { audioSetCrossfade, audioSetDevice, audioSetGapless, audioSetVolume } from '@/lib/api/audio';
+import { audioSetBitPerfect, audioSetCrossfade, audioSetDevice, audioSetGapless, audioSetVolume } from '@/lib/api/audio';
 import { effectiveLoudnessPreAnalysisAttenuationDb } from '@/lib/audio/loudnessPreAnalysisSlider';
 import { useAuthStore } from '@/store/authStore';
 import { emitNormalizationDebug } from '@/features/playback/store/normalizationDebug';
@@ -17,8 +17,10 @@ export function runInitialAudioSync(): void {
   usePlayerStore.getState().syncNetworkLovedTracks();
 
   // Initial sync of audio settings to Rust engine on startup.
-  const { crossfadeEnabled, crossfadeSecs, gaplessEnabled, audioOutputDevice } = useAuthStore.getState();
+  const { crossfadeEnabled, crossfadeSecs, gaplessEnabled, audioOutputDevice, enableHiRes } = useAuthStore.getState();
   const { volume } = usePlayerStore.getState();
+  // Native Hi-Res Playback is the bit-perfect mode: set it before any volume write.
+  audioSetBitPerfect({ enabled: enableHiRes }).catch(() => {});
   audioSetVolume({ volume }).catch(() => {});
   audioSetCrossfade({ enabled: crossfadeEnabled, secs: crossfadeSecs }).catch(() => {});
   audioSetGapless({ enabled: gaplessEnabled }).catch(() => {});

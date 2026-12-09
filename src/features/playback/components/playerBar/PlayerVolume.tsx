@@ -23,13 +23,15 @@ interface Props {
    * shown greyed out with a note instead of being usable.
    */
   volumeFixed?: boolean;
+  /** Why the slider is locked; defaults to the hub wording. */
+  volumeFixedHint?: string;
   t: TFunction;
 }
 
 export function PlayerVolume({
   volume, setVolume, premuteVolumeRef, showVolPct, setShowVolPct,
   handleVolume, handleVolumeWheel, volumeStyle, inputId,
-  sectionModifier, wrapModifier, volumeFixed = false, t,
+  sectionModifier, wrapModifier, volumeFixed = false, volumeFixedHint, t,
 }: Props) {
   const sectionClass = `player-volume-section${sectionModifier ? ` player-volume-section--${sectionModifier}` : ''}${volumeFixed ? ' player-volume-section--fixed' : ''}`;
   const hintId = `${inputId}-fixed-hint`;
@@ -76,7 +78,7 @@ export function PlayerVolume({
           onMouseLeave={() => setShowVolPct(false)}
         />
         {volumeFixed && (
-          <span id={hintId} className="player-volume-fixed-hint">{t('player.hubVolumeOnDevice')}</span>
+          <span id={hintId} className="player-volume-fixed-hint">{volumeFixedHint ?? t('player.hubVolumeOnDevice')}</span>
         )}
       </div>
     </div>

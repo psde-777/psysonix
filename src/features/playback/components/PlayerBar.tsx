@@ -11,6 +11,7 @@ import { openMiniPlayer } from '@/lib/api/miniPlayer';
 import { usePlayerStore } from '@/features/playback/store/playerStore';
 import { useShallow } from 'zustand/react/shallow';
 import { useAuthStore } from '@/store/authStore';
+import { volumeLockHintKey, volumeLockReason } from '@/features/playback/utils/volumeLock';
 import { useThemeStore } from '@/store/themeStore';
 import { Equalizer } from '@/features/equalizer';
 import { useTranslation } from 'react-i18next';
@@ -92,7 +93,11 @@ export default function PlayerBar() {
   const currentTrack = hubRemote?.track ?? localTrack;
   const isPlaying = hubRemote ? hubRemote.state.playing === true : localPlaying;
   const volume = hubRemote && typeof hubRemote.state.volume === 'number' ? hubRemote.state.volume : localVolume;
-  const volumeFixed = hubRemoteVolumeFixed(hubRemote);
+  // Bit-perfect (Native Hi-Res Playback) has no software volume; see volumeLock.ts.
+  const bitPerfect = useAuthStore(s => s.enableHiRes);
+  const volumeLock = volumeLockReason(hubRemoteVolumeFixed(hubRemote), bitPerfect);
+  const volumeFixed = volumeLock !== null;
+  const volumeFixedHint = t(volumeLockHintKey(volumeLock));
   const repeatMode = hubRemote?.state.repeat ?? localRepeat;
   const shuffleMode = hubRemote?.state.shuffle ?? localShuffle;
   const enrichmentPrimaryId = useAuthStore(s => s.enrichmentPrimaryId);
@@ -334,6 +339,7 @@ export default function PlayerBar() {
             volumeStyle={volumeStyle}
             inputId="player-volume"
             volumeFixed={volumeFixed}
+            volumeFixedHint={volumeFixedHint}
             t={t}
           />
         </>
@@ -356,6 +362,7 @@ export default function PlayerBar() {
           handleVolumeWheel={handleVolumeWheel}
           volumeStyle={volumeStyle}
           volumeFixed={volumeFixed}
+          volumeFixedHint={volumeFixedHint}
           t={t}
         />
       )}

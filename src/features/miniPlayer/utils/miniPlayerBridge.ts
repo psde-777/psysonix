@@ -30,6 +30,8 @@ export interface MiniSyncPayload {
   volume: number;
   /** The active hub player is a phone or TV that sets its own volume (absent: false). */
   volumeFixed?: boolean;
+  /** Bit-perfect (Native Hi-Res Playback) is on: no software volume (absent: false). */
+  volumeBitPerfect?: boolean;
   gaplessEnabled: boolean;
   crossfadeEnabled: boolean;
   crossfadeSecs: number;
@@ -78,6 +80,7 @@ function snapshot(): MiniSyncPayload {
     isPlaying: remote ? remote.state.playing === true : s.isPlaying,
     volume: remote && typeof remote.state.volume === 'number' ? remote.state.volume : s.volume,
     volumeFixed: hubRemoteVolumeFixed(remote),
+    volumeBitPerfect: !!a.enableHiRes,
     gaplessEnabled: !!a.gaplessEnabled,
     crossfadeEnabled: !!a.crossfadeEnabled,
     crossfadeSecs: a.crossfadeSecs,
@@ -121,6 +124,7 @@ export function initMiniPlayerBridgeOnMain(): () => void {
       payload.queueServerId ?? '',
       payload.volume,
       payload.volumeFixed,
+      payload.volumeBitPerfect,
       payload.gaplessEnabled,
       payload.crossfadeEnabled,
       payload.crossfadeSecs,

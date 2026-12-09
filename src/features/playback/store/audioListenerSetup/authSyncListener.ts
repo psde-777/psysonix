@@ -1,4 +1,4 @@
-import { audioSetCrossfade, audioSetGapless } from '@/lib/api/audio';
+import { audioSetBitPerfect, audioSetCrossfade, audioSetGapless } from '@/lib/api/audio';
 import { effectiveLoudnessPreAnalysisAttenuationDb } from '@/lib/audio/loudnessPreAnalysisSlider';
 import { useAuthStore } from '@/store/authStore';
 import { onAnalysisStorageChanged } from '@/store/analysisSync';
@@ -26,7 +26,14 @@ export function setupAuthSync(): () => void {
   let prevNormEngine = normCfg.normalizationEngine;
   let prevNormTarget = normCfg.loudnessTargetLufs;
   let prevPreAnalysis = normCfg.loudnessPreAnalysisAttenuationDb;
+  let prevHiRes = normCfg.enableHiRes;
   const unsubAuth = useAuthStore.subscribe((state) => {
+    if (state.enableHiRes !== prevHiRes) {
+      prevHiRes = state.enableHiRes;
+      // Native Hi-Res Playback is the bit-perfect mode: bypass volume, headroom,
+      // normalization, EQ, fades and crossfade in the engine.
+      audioSetBitPerfect({ enabled: state.enableHiRes }).catch(() => {});
+    }
     audioSetCrossfade({
       enabled: state.crossfadeEnabled,
       secs: state.crossfadeSecs,

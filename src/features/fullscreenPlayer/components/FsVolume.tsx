@@ -1,4 +1,6 @@
 import { useViewVolume, useViewVolumeFixed } from '@/features/hub';
+import { useAuthStore } from '@/store/authStore';
+import { volumeLockHintKey, volumeLockReason } from '@/features/playback/utils/volumeLock';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Volume2, VolumeX } from 'lucide-react';
@@ -34,7 +36,11 @@ export const FsVolume = memo(function FsVolume({
   const { t } = useTranslation();
   const displayVolume = useViewVolume();
   // A phone or TV playing through the hub sets its volume with its own buttons.
-  const fixed = useViewVolumeFixed();
+  const hubFixed = useViewVolumeFixed();
+  // Bit-perfect (Native Hi-Res Playback) has no software volume; see volumeLock.ts.
+  const bitPerfect = useAuthStore(s => s.enableHiRes);
+  const lock = volumeLockReason(hubFixed, bitPerfect);
+  const fixed = lock !== null;
   const { volume, setVolume, muted, toggleMute } = useVolumeToggle(displayVolume);
   const label = muted ? t('player.unmute') : t('player.mute');
   const containerClass = fixed ? `${className ?? ''} fs-volume--fixed`.trim() : className;
@@ -63,7 +69,7 @@ export const FsVolume = memo(function FsVolume({
         disabled={fixed}
       />
       {fixed && (
-        <span id="fs-volume-fixed-hint" className="fs-volume-fixed-hint">{t('player.hubVolumeOnDevice')}</span>
+        <span id="fs-volume-fixed-hint" className="fs-volume-fixed-hint">{t(volumeLockHintKey(lock))}</span>
       )}
     </div>
   );
