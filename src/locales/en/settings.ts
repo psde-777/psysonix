@@ -246,6 +246,7 @@ export const settings = {
   audioOutputDeviceRememberEq: 'Remember EQ per device',
   audioOutputDeviceRememberEqDesc: 'Save the equalizer settings for each audio output device and restore them automatically when you switch devices. With System Default selected, profiles follow the active system output, including when it changes outside Psysonic.',
   hiResTitle: 'Native Hi-Res Playback',
+  bitPerfectOffShort: 'Off in bit-perfect mode',
   bitPerfectBypassed: 'Off in bit-perfect mode: the samples reach your DAC unchanged. Turn off Native Hi-Res Playback to use this.',
   bitPerfectTransitions: 'Bit-perfect mode: crossfade, AutoDJ and fades are off. Gapless works between tracks of the same sample rate; when the rate changes the stream reopens at the new rate with a short gap.',
   bitPerfectExplain: 'Bit-perfect: each track plays at its own sample rate with no volume, EQ, normalization, speed change, fades, crossfade or resampling applied. Set the level on your DAC or amp.',

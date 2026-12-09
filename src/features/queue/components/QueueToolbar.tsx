@@ -9,6 +9,7 @@ import type {
 } from '@/store/queueToolbarStore';
 import { getTransitionMode, setTransitionMode } from '@/features/playback/utils/playback/playbackTransition';
 import { useOrbitStore } from '@/features/orbit';
+import { useAuthStore } from '@/store/authStore';
 import { ShareMethodMenuButton, useShareSettingsStore } from '@/features/share';
 import { QueueShareButton } from '@/features/queue/components/QueueShareButton';
 import type { QueueShareController } from '@/features/queue/hooks/useQueueShare';
@@ -60,6 +61,10 @@ export function QueueToolbar({
     s => s.role === 'guest' && (s.phase === 'active' || s.phase === 'joining'),
   );
   const transitionLockTip = transitionsLocked ? t('settings.transitionsHostControlled') : undefined;
+  // Bit-perfect never mixes or fades samples: crossfade and AutoDJ are off, gapless still works.
+  const bitPerfect = useAuthStore(s => s.enableHiRes);
+  const mixLocked = transitionsLocked || bitPerfect;
+  const mixLockTip = transitionLockTip ?? (bitPerfect ? t('settings.bitPerfectOffShort') : undefined);
 
   useEffect(() => {
     if (!showCrossfadePopover && !showPlaylistMenu) return;
@@ -201,11 +206,12 @@ export function QueueToolbar({
                   }}
                   onContextMenu={(e) => {
                     e.preventDefault();
+                    if (mixLocked) return;
                     setShowPlaylistMenu(false);
                     setShowCrossfadePopover(v => !v);
                   }}
-                  disabled={transitionsLocked}
-                  data-tooltip={transitionLockTip ?? (showCrossfadePopover ? undefined : t('queue.crossfade'))}
+                  disabled={mixLocked}
+                  data-tooltip={mixLockTip ?? (showCrossfadePopover ? undefined : t('queue.crossfade'))}
                   aria-label={t('queue.crossfade')}
                 >
                   <Waves size={13} />
@@ -243,8 +249,8 @@ export function QueueToolbar({
                 key={btn.id}
                 className={`queue-round-btn${mode === 'autodj' ? ' active' : ''}`}
                 onClick={() => { setShowCrossfadePopover(false); setShowPlaylistMenu(false); setTransitionMode(mode === 'autodj' ? 'none' : 'autodj'); }}
-                disabled={transitionsLocked}
-                data-tooltip={transitionLockTip ?? t('queue.autoDj')}
+                disabled={mixLocked}
+                data-tooltip={mixLockTip ?? t('queue.autoDj')}
                 aria-label={t('queue.autoDj')}
               >
                 <Blend size={13} />

@@ -4,6 +4,7 @@ import {
   getTransitionMode,
   transitionFlagsFor,
   setTransitionMode,
+  isTransitionModeAllowed,
   type TransitionMode,
 } from '@/features/playback/utils/playback/playbackTransition';
 
@@ -81,5 +82,44 @@ describe('setTransitionMode', () => {
     setTransitionMode('autodj');
     setTransitionMode('crossfade');
     expect(useAuthStore.getState().crossfadeSecs).toBe(7);
+  });
+});
+
+describe('bit-perfect (Native Hi-Res Playback)', () => {
+  beforeEach(() => {
+    useAuthStore.setState({ enableHiRes: false, ...transitionFlagsFor('none') });
+  });
+
+  it('allows only Off and Gapless while bit-perfect is on', () => {
+    expect(isTransitionModeAllowed('none', true)).toBe(true);
+    expect(isTransitionModeAllowed('gapless', true)).toBe(true);
+    expect(isTransitionModeAllowed('crossfade', true)).toBe(false);
+    expect(isTransitionModeAllowed('autodj', true)).toBe(false);
+  });
+
+  it('allows every mode when bit-perfect is off', () => {
+    for (const mode of MODES) expect(isTransitionModeAllowed(mode, false)).toBe(true);
+  });
+
+  it('ignores a crossfade or AutoDJ request from any caller while bit-perfect is on', () => {
+    useAuthStore.setState({ enableHiRes: true, ...transitionFlagsFor('gapless') });
+    setTransitionMode('crossfade');
+    expect(getTransitionMode(useAuthStore.getState())).toBe('gapless');
+    setTransitionMode('autodj');
+    expect(getTransitionMode(useAuthStore.getState())).toBe('gapless');
+  });
+
+  it('still lets gapless and Off be chosen while bit-perfect is on', () => {
+    useAuthStore.setState({ enableHiRes: true });
+    setTransitionMode('gapless');
+    expect(getTransitionMode(useAuthStore.getState())).toBe('gapless');
+    setTransitionMode('none');
+    expect(getTransitionMode(useAuthStore.getState())).toBe('none');
+  });
+
+  it('applies crossfade normally once bit-perfect is off again', () => {
+    useAuthStore.setState({ enableHiRes: false });
+    setTransitionMode('crossfade');
+    expect(getTransitionMode(useAuthStore.getState())).toBe('crossfade');
   });
 });

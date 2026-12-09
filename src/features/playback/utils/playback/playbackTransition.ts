@@ -56,5 +56,16 @@ export function transitionFlagsFor(mode: TransitionMode): TransitionFlags {
  * player and settings.
  */
 export function setTransitionMode(mode: TransitionMode): void {
+  if (!isTransitionModeAllowed(mode, useAuthStore.getState().enableHiRes)) return;
   useAuthStore.setState(transitionFlagsFor(mode));
+}
+
+/**
+ * Bit-perfect output (Native Hi-Res Playback) never mixes or fades samples, so
+ * crossfade and AutoDJ cannot be turned on while it is active; Off and Gapless
+ * still apply. Guarding here covers every caller (queue toolbar, mini player,
+ * hub remote, settings), not just the buttons that grey themselves out.
+ */
+export function isTransitionModeAllowed(mode: TransitionMode, bitPerfect: boolean): boolean {
+  return !(bitPerfect && (mode === 'crossfade' || mode === 'autodj'));
 }
