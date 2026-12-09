@@ -166,6 +166,7 @@ pub(super) fn tone(freq: f32, rate: f32, len: usize) -> Vec<f32> {
 
 pub(super) fn reset_globals() {
     ACTIVE.store(false, Ordering::Relaxed);
+    CONSUMERS.lock().unwrap_or_else(|e| e.into_inner()).clear();
     FPS.store(DEFAULT_FPS, Ordering::Relaxed);
     RESPONSIVENESS.store(DEFAULT_RESPONSIVENESS.to_bits(), Ordering::Relaxed);
     GENERATION.store(0, Ordering::Relaxed);

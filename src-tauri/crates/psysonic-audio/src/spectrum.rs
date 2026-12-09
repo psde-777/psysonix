@@ -78,6 +78,12 @@ static RESPONSIVENESS: AtomicU32 = AtomicU32::new(DEFAULT_RESPONSIVENESS.to_bits
 /// callback; the lock only prevents concurrent stop/start commands from
 /// publishing contradictory ACTIVE/generation pairs.
 static FEED_CONTROL: Mutex<()> = Mutex::new(());
+/// Surfaces (webviews) currently asking for spectrum frames. The feed runs while
+/// this is non-empty, so one window releasing it cannot stop another's. Only
+/// touched while holding `FEED_CONTROL`.
+static CONSUMERS: Mutex<Vec<String>> = Mutex::new(Vec::new());
+/// Consumer id used when a caller does not name itself (the main window).
+const DEFAULT_CONSUMER: &str = "main";
 
 /// Responsiveness last requested by the frontend, or the default before any
 /// visualizer has been mounted.
@@ -359,8 +365,22 @@ enum FeedTransition {
 
 /// Apply command parameters and return the lifecycle action separately from
 /// Tauri task creation so repeated active updates are deterministic and
-/// directly testable.
+/// directly testable. Names the default consumer; the command itself goes
+/// through [`update_feed_state_for`].
+#[cfg(test)]
 fn update_feed_state(
+    active: bool,
+    fps: Option<u32>,
+    responsiveness: Option<f32>,
+) -> FeedTransition {
+    update_feed_state_for(DEFAULT_CONSUMER, active, fps, responsiveness)
+}
+
+/// Like [`update_feed_state`], for a named consumer. The feed is active while at
+/// least one consumer wants it; a consumer releasing it while another still
+/// holds it leaves the feed (and its FPS / responsiveness) alone.
+fn update_feed_state_for(
+    consumer: &str,
     active: bool,
     fps: Option<u32>,
     responsiveness: Option<f32>,
@@ -369,18 +389,32 @@ fn update_feed_state(
         .lock()
         .unwrap_or_else(|error| error.into_inner());
 
-    FPS.store(
-        fps.unwrap_or(DEFAULT_FPS).clamp(MIN_FPS, MAX_FPS),
-        Ordering::Relaxed,
-    );
-    RESPONSIVENESS.store(
-        responsiveness
-            .filter(|v| v.is_finite())
-            .unwrap_or(DEFAULT_RESPONSIVENESS)
-            .clamp(0.0, 1.0)
-            .to_bits(),
-        Ordering::Relaxed,
-    );
+    let others_remain = {
+        let mut consumers = CONSUMERS.lock().unwrap_or_else(|error| error.into_inner());
+        consumers.retain(|c| c != consumer);
+        if active {
+            consumers.push(consumer.to_owned());
+        }
+        !consumers.is_empty()
+    };
+    // The feed stays up for someone else: a release must not reset their rate.
+    let active = active || others_remain;
+    let releasing_for_others = others_remain && !is_requested_active(consumer);
+
+    if !releasing_for_others {
+        FPS.store(
+            fps.unwrap_or(DEFAULT_FPS).clamp(MIN_FPS, MAX_FPS),
+            Ordering::Relaxed,
+        );
+        RESPONSIVENESS.store(
+            responsiveness
+                .filter(|v| v.is_finite())
+                .unwrap_or(DEFAULT_RESPONSIVENESS)
+                .clamp(0.0, 1.0)
+                .to_bits(),
+            Ordering::Relaxed,
+        );
+    }
 
     if active {
         if ACTIVE.load(Ordering::Acquire) {
@@ -399,7 +433,20 @@ fn update_feed_state(
     }
 }
 
+/// Whether `consumer` is currently registered as wanting the feed.
+fn is_requested_active(consumer: &str) -> bool {
+    CONSUMERS
+        .lock()
+        .unwrap_or_else(|error| error.into_inner())
+        .iter()
+        .any(|c| c == consumer)
+}
+
 /// Start or stop the spectrum feed.
+///
+/// Several windows can show a visualiser at once (main and mini), so a caller may
+/// name itself with `consumer` (default `"main"`); the feed stays on until every
+/// consumer has released it.
 ///
 /// Idempotent by design: only the inactive→active edge starts an analyzer task.
 /// Repeated `true` calls update FPS/responsiveness atomics in place, preserving
@@ -410,9 +457,13 @@ pub fn audio_spectrum_set_active(
     active: bool,
     fps: Option<u32>,
     responsiveness: Option<f32>,
+    consumer: Option<String>,
     app: AppHandle,
 ) {
-    if let FeedTransition::Start(generation) = update_feed_state(active, fps, responsiveness) {
+    let consumer = consumer.as_deref().unwrap_or(DEFAULT_CONSUMER);
+    if let FeedTransition::Start(generation) =
+        update_feed_state_for(consumer, active, fps, responsiveness)
+    {
         tauri::async_runtime::spawn(run_emit_loop(app, generation));
     }
 }

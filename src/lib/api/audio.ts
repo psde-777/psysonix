@@ -113,11 +113,18 @@ export function audioSpectrumSetActive(args: {
   fps?: number | null;
   /** Envelope responsiveness, 0 (smooth tails) to 1 (snappy). */
   responsiveness?: number | null;
+  /**
+   * Which window is asking. The feed runs while any consumer wants it, so the
+   * mini player naming itself `'mini'` cannot switch off the main window's feed.
+   * Omitted: the main window.
+   */
+  consumer?: string | null;
 }): Promise<void> {
   return commands.audioSpectrumSetActive(
     args.active,
     args.fps ?? null,
     args.responsiveness ?? null,
+    args.consumer ?? null,
   );
 }
 

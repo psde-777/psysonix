@@ -77,3 +77,61 @@ fn concurrent_stop_start_publishes_one_consistent_lifecycle_order() {
 
     update_feed_state(false, None, None);
 }
+
+#[test]
+fn one_window_releasing_the_feed_does_not_stop_another_windows() {
+    let _guard = lock_globals();
+    reset_globals();
+
+    assert_eq!(
+        update_feed_state_for("main", true, Some(60), Some(0.5)),
+        FeedTransition::Start(1)
+    );
+    // The mini joins the already-running feed.
+    assert_eq!(
+        update_feed_state_for("mini", true, Some(30), Some(0.5)),
+        FeedTransition::Update
+    );
+    let generation = GENERATION.load(Ordering::Relaxed);
+
+    // The mini leaves: the main window's feed keeps running at the main's rate.
+    assert_eq!(
+        update_feed_state_for("main", true, Some(60), Some(0.5)),
+        FeedTransition::Update
+    );
+    assert_eq!(
+        update_feed_state_for("mini", false, None, None),
+        FeedTransition::Update
+    );
+    assert!(ACTIVE.load(Ordering::Acquire));
+    assert_eq!(GENERATION.load(Ordering::Relaxed), generation);
+    assert_eq!(FPS.load(Ordering::Relaxed), 60);
+
+    // Only when the last consumer leaves does the feed stop.
+    assert_eq!(
+        update_feed_state_for("main", false, None, None),
+        FeedTransition::Stop
+    );
+    assert!(!ACTIVE.load(Ordering::Acquire));
+}
+
+#[test]
+fn releasing_a_feed_that_was_never_held_is_harmless() {
+    let _guard = lock_globals();
+    reset_globals();
+
+    assert_eq!(
+        update_feed_state_for("mini", false, None, None),
+        FeedTransition::AlreadyStopped
+    );
+    // A stray release from another window must not stop a running main feed.
+    update_feed_state_for("main", true, Some(45), None);
+    assert_eq!(
+        update_feed_state_for("mini", false, None, None),
+        FeedTransition::Update
+    );
+    assert!(ACTIVE.load(Ordering::Acquire));
+    assert_eq!(FPS.load(Ordering::Relaxed), 45);
+
+    update_feed_state_for("main", false, None, None);
+}
