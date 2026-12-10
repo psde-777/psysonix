@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Radio, Heart, ChevronRight, ListMusic, Star } from 'lucide-react';
+import { Radio, Heart, ChevronRight, ListMusic, Star, RefreshCw } from 'lucide-react';
 import { star, unstar } from '@/lib/api/subsonicStarRating';
 import type { SubsonicArtist } from '@/lib/api/subsonicTypes';
 import StarRating from '@/ui/StarRating';
@@ -9,6 +9,8 @@ import type { ContextMenuItemsProps } from '@/features/contextMenu/components/co
 import { ownedEntityKey, ownedOverrideValue } from '@/lib/util/ownedEntityKey';
 import { ContextShareMenuItem } from '@/features/share';
 import { useShowStarRatings } from '@/store/starRatings';
+import { refreshArtistCover } from '@/features/contextMenu/utils/refreshArtistCover';
+import { showToast } from '@/lib/dom/toast';
 
 export default function ArtistContextItems(props: ContextMenuItemsProps) {
   const {
@@ -52,6 +54,16 @@ export default function ArtistContextItems(props: ContextMenuItemsProps) {
                   )}
                 </div>
               )}
+              <div className="context-menu-item" onClick={() => handleAction(async () => {
+                try {
+                  await refreshArtistCover(artist);
+                  showToast(t('contextMenu.refreshArtistCoverDone'));
+                } catch {
+                  showToast(t('contextMenu.refreshCoverError'), 4000, 'error');
+                }
+              })}>
+                <RefreshCw size={14} /> {t('contextMenu.refreshArtistCover')}
+              </div>
               <ContextShareMenuItem
                 request={{
                   kind: shareKindOverride ?? 'artist',

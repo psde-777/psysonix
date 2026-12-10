@@ -23,6 +23,8 @@ export const contextMenu = {
   openAlbum: 'Open Album',
   refreshCover: 'Refresh Cover Art',
   refreshCoverDone: 'Cover art refreshed. Reopen the album to see it.',
+  refreshArtistCover: 'Refresh Artist Picture',
+  refreshArtistCoverDone: 'Artist picture refreshed. Reopen the page to see it.',
   refreshCoverError: 'Could not refresh the cover art',
   goToArtist: 'Go to Artist',
   download: 'Download (ZIP)',
