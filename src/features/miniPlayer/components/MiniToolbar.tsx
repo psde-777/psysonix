@@ -63,7 +63,7 @@ export function MiniToolbar({
         <button
           ref={volumeBtnRef}
           type="button"
-          className={`mini-player__tool${volumeOpen ? ' mini-player__tool--active' : ''}`}
+          className={`mini-player__tool${volumeOpen ? ' mini-player__tool--active' : ''}${volumeFixed ? ' mini-player__tool--locked' : ''}`}
           onClick={() => setVolumeOpen(v => !v)}
           onContextMenu={(e) => { e.preventDefault(); if (!volumeFixed) toggleMute(); }}
           data-tauri-drag-region="false"

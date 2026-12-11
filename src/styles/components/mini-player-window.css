@@ -521,6 +521,10 @@
   opacity: 0.35;
   cursor: default;
 }
+.mini-player__tool--locked {
+  /* Looks off like a disabled button but stays clickable, to show why. */
+  opacity: 0.35;
+}
 .mini-player__tool--active {
   color: var(--bg-app);
   background: var(--accent);
