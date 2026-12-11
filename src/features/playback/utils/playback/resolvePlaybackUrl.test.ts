@@ -213,3 +213,24 @@ describe('streamUrlTrackId', () => {
     expect(streamUrlTrackId('https://music.example.com/rest/getCoverArt.view?id=cover')).toBeNull();
   });
 });
+
+describe('resolvePlaybackUrl — containers the engine cannot decode', () => {
+  const stream = (suffix?: string) =>
+    new URL(resolvePlaybackUrlForTrack({ id: 't1', suffix }, 'srv-1'));
+
+  it.each(['wv', 'dsf', 'DFF', 'ape'])('asks the server for FLAC for .%s', suffix => {
+    const url = stream(suffix);
+    expect(url.searchParams.get('format')).toBe('flac');
+    expect(url.searchParams.has('maxBitRate')).toBe(false);
+  });
+
+  it('leaves decodable and unknown suffixes untouched', () => {
+    for (const suffix of ['flac', 'mp3', 'm4a', undefined]) {
+      expect(stream(suffix).searchParams.has('format')).toBe(false);
+    }
+  });
+
+  it('keeps no format param when a plain id is resolved without a suffix', () => {
+    expect(new URL(resolvePlaybackUrl('t1', 'srv-1')).searchParams.has('format')).toBe(false);
+  });
+});

@@ -79,6 +79,9 @@ const SUFFIX_CODECS: Record<string, readonly string[]> = {
   ape: ['monkeys-audio'],
   tta: ['tta'],
   wma: ['wma'],
+  dsf: ['dsd'],
+  dff: ['dsd'],
+  shn: ['shorten'],
 };
 
 /**

@@ -1,10 +1,11 @@
+import { isUndecodableSuffix } from '@/lib/audio/undecodableFormats';
 import { buildStreamUrlForServer } from '@/lib/api/subsonicStreamUrl';
 import {
   findLocalPlaybackUrl,
   ephemeralServeableAtQuality,
   localPlaybackOriginalVerifiedForUrl,
 } from '@/store/localPlaybackResolve';
-import { effectiveStreamCapKbps, effectiveStreamFormat } from '@/features/playback/utils/playback/streamQualityResolve';
+import { effectiveStreamCapKbps, effectiveStreamFormat, streamRequestsTranscode } from '@/features/playback/utils/playback/streamQualityResolve';
 import { resolveServerIdForIndexKey } from '@/lib/server/serverLookup';
 import { getPlaybackCacheServerKey, getPlaybackServerId } from '@/features/playback/utils/playback/playbackServer';
 import type { Track } from '@/lib/media/trackTypes';
@@ -70,7 +71,7 @@ export function getPlaybackSourceKind(
 }
 
 /** Pinned library → favorites auto → ephemeral cache → HTTP stream. */
-export function resolvePlaybackUrl(trackId: string, serverId?: string): string {
+export function resolvePlaybackUrl(trackId: string, serverId?: string, suffix?: string | null): string {
   const cacheKey = serverId && serverId.length > 0 ? serverId : getPlaybackCacheServerKey();
   const profileId = resolvePlaybackProfileId(cacheKey);
   const pinned = findLocalPlaybackUrl(trackId, profileId, 'library');
@@ -80,8 +81,14 @@ export function resolvePlaybackUrl(trackId: string, serverId?: string): string {
   // Per-address, Navidrome-gated cap for the endpoint the connect layer chose.
   // Applies ONLY to the live HTTP stream — locally cached / offline / pinned
   // tracks and the prefetch/analysis fetch paths always use the original.
-  const cap = effectiveStreamCapKbps(profileId);
-  const fmt = effectiveStreamFormat(profileId);
+  let cap = effectiveStreamCapKbps(profileId);
+  let fmt: string = effectiveStreamFormat(profileId);
+  // The engine cannot decode this container (WavPack, DSD, ...): have the server
+  // transcode it to FLAC. A transcode the user already configured is kept.
+  if (isUndecodableSuffix(suffix) && !streamRequestsTranscode(profileId)) {
+    cap = 0;
+    fmt = 'flac';
+  }
   const hot = findLocalPlaybackUrl(trackId, profileId, 'ephemeral');
   // Only reuse a hot-cache blob when its captured quality matches the current
   // request — a blob promoted from a capped stream must not be served at a
@@ -92,9 +99,9 @@ export function resolvePlaybackUrl(trackId: string, serverId?: string): string {
 
 /** Like {@link resolvePlaybackUrl} but honours {@link Track.directStreamUrl}. */
 export function resolvePlaybackUrlForTrack(
-  track: Pick<Track, 'id' | 'directStreamUrl'>,
+  track: Pick<Track, 'id' | 'directStreamUrl'> & { suffix?: string | null },
   serverId?: string,
 ): string {
   if (track.directStreamUrl) return track.directStreamUrl;
-  return resolvePlaybackUrl(track.id, serverId);
+  return resolvePlaybackUrl(track.id, serverId, track.suffix);
 }
