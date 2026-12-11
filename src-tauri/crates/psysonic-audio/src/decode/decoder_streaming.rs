@@ -63,6 +63,8 @@ impl SizedDecoder {
         // and ranged sources with on-demand fetches all make those seeks cheap.
         // Legacy non-seekable AIFF retries from completed full-buffer bytes.
         let stream_len = media.byte_len();
+        // First bytes, to refuse containers nothing here can decode (see `unsupported`).
+        let (media, head_capture) = super::unsupported::HeadCapture::wrap(media);
         let (media, layout_capture) = LayoutCapture::wrap(media);
         let random_access_needs_seekable_probe = source_random_access
             && (crate::stream::container_hint_is_ogg(format_hint)
@@ -124,7 +126,9 @@ impl SizedDecoder {
 
         let mut format = match rx.recv_timeout(STREAM_PROBE_TIMEOUT) {
             Ok(Ok(format)) => format,
-            Ok(Err(e)) => return Err(e),
+            Ok(Err(e)) => {
+                return Err(super::unsupported::captured_unsupported_error(&head_capture).unwrap_or(e));
+            }
             Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
                 crate::app_eprintln!(
                     "[stream] {source_tag}: probe timed out after {STREAM_PROBE_TIMEOUT:?} \
@@ -138,6 +142,11 @@ impl SizedDecoder {
                 return Err(format!("{source_tag}: probe thread ended unexpectedly"));
             }
         };
+
+        // The probe can succeed on the wrong thing (a RIFF header inside a WavPack block).
+        if let Some(err) = super::unsupported::captured_unsupported_error(&head_capture) {
+            return Err(err);
+        }
 
         crate::app_deprintln!(
             "[stream] {source_tag}: probe done in {} ms",

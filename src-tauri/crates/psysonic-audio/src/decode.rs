@@ -9,6 +9,7 @@ mod decoder_streaming;
 mod format;
 mod gapless;
 mod source_probe;
+mod unsupported;
 
 #[cfg(test)]
 mod test_support;

@@ -29,6 +29,9 @@ impl SizedDecoder {
         format_hint: Option<&str>,
         hi_res: bool,
     ) -> Result<Self, String> {
+        if let Some(name) = super::unsupported::unsupported_format_name(&data) {
+            return Err(super::unsupported::unsupported_format_error(name));
+        }
         let data_len = data.len() as u64;
         let sniffed_hint = crate::helpers::sniff_stream_format_extension(&data);
         let format_hint = format_hint.or(sniffed_hint.as_deref());
