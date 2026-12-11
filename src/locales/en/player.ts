@@ -107,7 +107,7 @@ export const player = {
   hubVolumeOnDevice: 'Adjust volume on the device',
   miniVisualizerHide: 'Hide spectrum',
   miniVisualizerShow: 'Show spectrum',
-  bitPerfectVolumeFixed: 'Volume is off in bit-perfect mode: samples reach the DAC unchanged. Use your DAC or amp.',
+  bitPerfectVolumeFixed: 'Volume is locked in bit-perfect mode. Use your DAC or amp.',
   hubTransferServerMismatch: 'That device uses a different music server or account, so playback cannot move there.',
   hubTransferTimeout: 'The playing device did not answer in time. The transfer was cancelled.',
   hubTransferQueueSaveFailed: 'The playing device could not save its queue. The transfer was cancelled.',

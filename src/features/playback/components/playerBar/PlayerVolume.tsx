@@ -55,7 +55,14 @@ export function PlayerVolume({
       >
         {volume === 0 ? <VolumeX size={16} /> : <Volume2 size={16} />}
       </button>
-      <div className={wrapClass} onWheel={volumeFixed ? undefined : handleVolumeWheel}>
+      {/* A disabled input fires no hover events, so the tooltip sits on the wrapper. */}
+      <div
+        className={wrapClass}
+        onWheel={volumeFixed ? undefined : handleVolumeWheel}
+        {...(volumeFixed
+          ? { 'data-tooltip': volumeFixedHint ?? t('player.hubVolumeOnDevice'), 'data-tooltip-wrap': '' }
+          : {})}
+      >
         {showVolPct && !volumeFixed && (
           <span className="player-volume-pct" style={{ left: `${volume * 100}%` }}>
             {Math.round(volume * 100)}%
