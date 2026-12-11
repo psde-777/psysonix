@@ -8,6 +8,7 @@ import { useAppUpdater } from '@/features/updater/hooks/useAppUpdater';
 import Modal from '@/ui/Modal';
 import Changelog from '@/features/updater/components/Changelog';
 import UpdaterCommand from '@/features/updater/components/UpdaterCommand';
+import { APP_RELEASE_REPO } from '@/lib/util/appReleaseRepo';
 
 export default function AppUpdater() {
   const { t } = useTranslation();
@@ -207,7 +208,7 @@ export default function AppUpdater() {
             <UpdaterCommand className="update-modal-aur-cmd" command={flatpakUpdateCommand} />
             <button
               className="app-updater-btn-primary"
-              onClick={() => open(`https://github.com/Psysonic/psysonic/releases/tag/${release.tag}`)}
+              onClick={() => open(`https://github.com/${APP_RELEASE_REPO}/releases/tag/${release.tag}`)}
             >
               {t('common.updaterOpenGitHub')}
             </button>
@@ -256,7 +257,7 @@ export default function AppUpdater() {
           <div className="update-modal-asset-none">
             <button
               className="app-updater-btn-primary"
-              onClick={() => open(`https://github.com/Psysonic/psysonic/releases/tag/${release.tag}`)}
+              onClick={() => open(`https://github.com/${APP_RELEASE_REPO}/releases/tag/${release.tag}`)}
             >
               {t('common.updaterOpenGitHub')}
             </button>

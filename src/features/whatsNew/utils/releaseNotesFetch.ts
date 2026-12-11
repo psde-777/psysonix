@@ -1,7 +1,9 @@
 import { isTauri } from '@tauri-apps/api/core';
 import { commands } from '@/generated/bindings';
 
-export const RELEASE_NOTES_REPO = 'Psysonic/psysonic';
+import { APP_RELEASE_REPO } from '@/lib/util/appReleaseRepo';
+
+export const RELEASE_NOTES_REPO = APP_RELEASE_REPO;
 
 const MAX_BODY_BYTES = 64 * 1024;
 

@@ -4,6 +4,7 @@ import { dirname } from '@tauri-apps/api/path';
 import { commands } from '@/generated/bindings';
 import { useTranslation } from 'react-i18next';
 import { version as currentVersion } from '../../../../package.json';
+import { APP_RELEASE_REPO } from '@/lib/util/appReleaseRepo';
 import { IS_LINUX, IS_MACOS, IS_WINDOWS } from '@/lib/util/platform';
 import { SKIP_KEY, isNewerRelease, isWithinModerationWindow, pickAsset, type ReleaseData, type DlState } from '@/lib/util/appUpdaterHelpers';
 
@@ -50,7 +51,7 @@ export function useAppUpdater() {
         assets = [];
         setFlatpakBranch(info.branch);
       } else {
-        const res = await fetch('https://api.github.com/repos/Psysonic/psysonic/releases/latest');
+        const res = await fetch(`https://api.github.com/repos/${APP_RELEASE_REPO}/releases/latest`);
         if (!res.ok) return;
         const data = await res.json();
         tag = data.tag_name ?? '';
