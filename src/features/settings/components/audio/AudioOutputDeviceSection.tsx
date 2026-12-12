@@ -1,4 +1,5 @@
 import React from 'react';
+import { showToast } from '@/lib/dom/toast';
 import { audioSetDevice } from '@/lib/api/audio';
 import { AudioLines, RotateCcw } from 'lucide-react';
 import type { TFunction } from 'i18next';
@@ -64,7 +65,11 @@ export function AudioOutputDeviceSection({
                 try {
                   await audioSetDevice({ deviceName: device });
                   setAudioOutputDevice(device);
-                } catch { /* device open failed — don't persist */ }
+                } catch (error) {
+                  // Device open failed — don't persist. In bit-perfect mode the engine's message
+                  // says why (busy DAC, no direct hw: output), so show it.
+                  showToast(error instanceof Error ? error.message : String(error), 8000, 'error');
+                }
                 setDeviceSwitching(false);
               }}
               options={buildAudioDeviceSelectOptions(
