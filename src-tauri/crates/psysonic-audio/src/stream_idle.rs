@@ -211,6 +211,7 @@ pub(crate) mod tests {
             device_default_rate: 48_000,
             stream_thread_tx,
             selected_device: Arc::new(Mutex::new(None)),
+            requested_device: Arc::new(Mutex::new(None)),
             current: Arc::new(Mutex::new(AudioCurrent {
                 sink: None,
                 duration_secs: 0.0,

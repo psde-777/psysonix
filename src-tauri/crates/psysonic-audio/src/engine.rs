@@ -71,6 +71,10 @@ pub struct AudioEngine {
     pub stream_thread_tx: std::sync::mpsc::SyncSender<StreamThreadMsg>,
     /// User-selected output device name (None = follow system default).
     pub selected_device: Arc<Mutex<Option<String>>>,
+    /// The device the user last asked for via `audio_set_device`, even when opening
+    /// it failed (e.g. a DAC held by PipeWire). Bit-perfect playback retries this
+    /// device instead of silently falling back to the system default.
+    pub requested_device: Arc<Mutex<Option<String>>>,
     pub current: Arc<Mutex<AudioCurrent>>,
     /// Playback generation owned by the sink currently stored in `current`.
     /// During an asynchronous replacement this stays on the old generation, so
@@ -391,6 +395,7 @@ pub fn create_engine() -> (AudioEngine, std::thread::JoinHandle<()>) {
         device_default_rate,
         stream_thread_tx,
         selected_device: Arc::new(Mutex::new(None)),
+        requested_device: Arc::new(Mutex::new(None)),
         current: Arc::new(Mutex::new(AudioCurrent {
             sink: None,
             duration_secs: 0.0,
@@ -455,6 +460,17 @@ pub fn create_engine() -> (AudioEngine, std::thread::JoinHandle<()>) {
 }
 
 impl AudioEngine {
+    /// Device a playback open should target. Normally the selected device; in
+    /// bit-perfect mode a selection that failed to open stays the target, so the
+    /// open fails loudly instead of landing on the system default.
+    pub(crate) fn playback_device(&self) -> Option<String> {
+        let selected = self.selected_device.lock().unwrap().clone();
+        if selected.is_none() && crate::bit_perfect::bit_perfect_active() {
+            return self.requested_device.lock().unwrap().clone();
+        }
+        selected
+    }
+
     pub(crate) fn invalidate_pending_seek(&self) {
         self.pending_seek.lock().unwrap().clear();
     }

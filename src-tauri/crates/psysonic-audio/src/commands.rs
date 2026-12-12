@@ -488,7 +488,7 @@ pub async fn audio_play(
         let needs_switch =
             super::engine::stream_rate_needs_switch(target_rate, current_requested_rate);
         if needs_switch {
-            let dev = state.selected_device.lock().unwrap().clone();
+            let dev = state.playback_device();
             match super::engine::open_output_stream_blocking(
                 &state,
                 target_rate,
@@ -987,7 +987,7 @@ pub async fn audio_chain_preload(
             }
             if let Some(snap) = hi_res_blend::capture_outgoing_blend_snapshot(&state, 0.0, 0.0) {
                 hi_res_blend::detach_current_sink_for_blend_reopen(&state);
-                let dev = state.selected_device.lock().unwrap().clone();
+                let dev = state.playback_device();
                 if super::engine::open_output_stream_blocking(&state, br, true, dev).is_ok() {
                     if hi_res_enabled && br > 48_000 {
                         tokio::time::sleep(Duration::from_millis(150)).await;

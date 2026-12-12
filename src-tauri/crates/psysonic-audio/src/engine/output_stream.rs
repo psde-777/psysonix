@@ -29,12 +29,19 @@ fn finalize_mixer_device_sink(mut handle: rodio::MixerDeviceSink) -> Arc<rodio::
 fn open_stream_with_verified_rate(
     device: &rodio::cpal::Device,
     config: &rodio::cpal::SupportedStreamConfig,
+    bit_perfect: bool,
 ) -> StreamOpenResult {
     let requested_rate = config.sample_rate();
     #[cfg(target_os = "linux")]
     let actual_rate = crate::alsa_rate::negotiated_output_rate(device, config)?;
     #[cfg(not(target_os = "linux"))]
     let actual_rate = requested_rate;
+
+    #[cfg(target_os = "linux")]
+    if bit_perfect && actual_rate != requested_rate {
+        return Err(crate::bit_perfect::check_native_rate("requested", requested_rate, actual_rate)
+            .unwrap_err());
+    }
 
     #[cfg(target_os = "linux")]
     if actual_rate != requested_rate {
@@ -157,6 +164,19 @@ pub(super) fn open_stream_for_device_and_rate(
     let host = rodio::cpal::default_host();
     let find_by_key = |key: &str| crate::dev_io::resolve_output_device(key);
     let named_device = device_name.and_then(find_by_key);
+    // Bit-perfect never falls back to another device: the system default is the
+    // sound server's PCM, which mixes and resamples.
+    #[cfg(target_os = "linux")]
+    let bit_perfect = crate::bit_perfect::bit_perfect_active();
+    #[cfg(target_os = "linux")]
+    if bit_perfect {
+        if device_name.is_none() {
+            return Err(crate::bit_perfect::NO_DEVICE_MESSAGE.to_string());
+        }
+        if named_device.is_none() {
+            return Err(crate::bit_perfect::BUSY_MESSAGE.to_string());
+        }
+    }
     if require_named_device && device_name.is_some() && named_device.is_none() {
         return Err(format!(
             "selected audio output device '{}' is unavailable",
@@ -169,8 +189,29 @@ pub(super) fn open_stream_for_device_and_rate(
     if let Some(device) = device {
         #[cfg(target_os = "linux")]
         {
-            let (config, choice) = select_verified_stream_config(&device, desired_rate)?;
-            let (handle, actual_rate) = open_stream_with_verified_rate(&device, &config)?;
+            let explain = |error: String| {
+                if bit_perfect {
+                    crate::bit_perfect::explain_open_error(&error)
+                } else {
+                    error
+                }
+            };
+            if bit_perfect {
+                use rodio::cpal::traits::DeviceTrait;
+                let pcm_id = device
+                    .description()
+                    .ok()
+                    .and_then(|d| d.driver().map(str::to_string))
+                    .unwrap_or_default();
+                crate::bit_perfect::check_direct_hardware_pcm(&pcm_id)?;
+            }
+            let (config, choice) =
+                select_verified_stream_config(&device, desired_rate).map_err(explain)?;
+            if bit_perfect && desired_rate > 0 {
+                crate::bit_perfect::check_native_rate(choice, desired_rate, config.sample_rate())?;
+            }
+            let (handle, actual_rate) =
+                open_stream_with_verified_rate(&device, &config, bit_perfect).map_err(explain)?;
             crate::app_eprintln!(
                 "[psysonic] audio stream opened at {actual_rate} Hz ({choice}, wanted {desired_rate} Hz)"
             );
@@ -190,7 +231,7 @@ pub(super) fn open_stream_for_device_and_rate(
                 if let Some(cfg) = exact {
                     let config = (*cfg).with_sample_rate(desired_rate);
                     if let Ok((handle, actual_rate)) =
-                        open_stream_with_verified_rate(&device, &config)
+                        open_stream_with_verified_rate(&device, &config, false)
                     {
                         crate::app_eprintln!(
                             "[psysonic] audio stream opened at {} Hz (wanted {} Hz)",
@@ -208,7 +249,7 @@ pub(super) fn open_stream_for_device_and_rate(
                 if let Some(cfg) = best {
                     let config = (*cfg).with_max_sample_rate();
                     if let Ok((handle, actual_rate)) =
-                        open_stream_with_verified_rate(&device, &config)
+                        open_stream_with_verified_rate(&device, &config, false)
                     {
                         crate::app_eprintln!(
                             "[psysonic] audio stream opened at {} Hz (highest, wanted {})",
@@ -223,7 +264,7 @@ pub(super) fn open_stream_for_device_and_rate(
 
         #[cfg(not(target_os = "linux"))]
         if let Ok(config) = device.default_output_config() {
-            if let Ok((handle, rate)) = open_stream_with_verified_rate(&device, &config) {
+            if let Ok((handle, rate)) = open_stream_with_verified_rate(&device, &config, false) {
                 crate::app_eprintln!(
                     "[psysonic] audio stream opened at {} Hz (device default)",
                     rate
@@ -347,7 +388,7 @@ fn ensure_output_stream_open_locked(
     } else {
         engine.device_default_rate
     };
-    let device = engine.selected_device.lock().unwrap().clone();
+    let device = engine.playback_device();
     open_output_stream_blocking_locked(engine, open_rate, false, device, false)?;
     engine
         .stream_handle

@@ -145,6 +145,7 @@ pub async fn audio_set_device(
     state: State<'_, AudioEngine>,
     app: tauri::AppHandle,
 ) -> Result<(), String> {
+    *state.requested_device.lock().unwrap() = device_name.clone();
     let stream_guard = state.stream_open_lock.lock().unwrap();
     super::engine::wait_for_stream_attachments_locked(&state);
     let previous_device = state.selected_device.lock().unwrap().clone();

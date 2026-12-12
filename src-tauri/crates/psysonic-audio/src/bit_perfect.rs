@@ -72,9 +72,102 @@ pub(crate) fn hard_cut_fade_in(bit_perfect: bool) -> Duration {
     }
 }
 
+/// Shown when bit-perfect is on but no specific output device is chosen.
+pub(crate) const NO_DEVICE_MESSAGE: &str = "Bit-perfect needs a specific hardware output. \
+The system default goes through the sound server, which mixes and resamples. \
+Choose your DAC (the hw: entry) under Settings → Audio → Output device.";
+
+/// Shown when the chosen device is busy or gone.
+pub(crate) const BUSY_MESSAGE: &str = "Bit-perfect could not open the selected output: it is \
+unplugged or in use by another program (PipeWire may be holding it). Free it, for example in \
+pavucontrol → Configuration set the DAC's profile to Off or make another device the default, \
+then play again.";
+
+/// Bit-perfect may only write to a direct ALSA hardware PCM (`hw:…`). Everything
+/// else (`default`, `pipewire`, `pulse`, `plughw:`, `dmix`, `sysdefault:`, `front:` …)
+/// can mix, convert or resample before the DAC.
+pub(crate) fn check_direct_hardware_pcm(pcm_id: &str) -> Result<(), String> {
+    if pcm_id.starts_with("hw:") {
+        Ok(())
+    } else {
+        Err(format!(
+            "Bit-perfect needs a direct hardware output (hw:…), but the selected output is \
+'{pcm_id}', which can mix or resample. Pick the hw: entry of your DAC under Settings → Audio \
+→ Output device."
+        ))
+    }
+}
+
+/// Turn a raw open/negotiation error into the message shown to the user. A device
+/// that reports "no longer available" or "busy" is what a PipeWire-held DAC looks like.
+pub(crate) fn explain_open_error(raw: &str) -> String {
+    let lower = raw.to_ascii_lowercase();
+    if lower.contains("no longer available")
+        || lower.contains("busy")
+        || lower.contains("not available")
+    {
+        BUSY_MESSAGE.to_string()
+    } else {
+        format!("Bit-perfect could not open the selected output: {raw}")
+    }
+}
+
+/// The output must deliver the file's rate as is. `choice` is how the stream
+/// config was picked ("requested" = the device supports the file's rate).
+pub(crate) fn check_native_rate(choice: &str, requested: u32, actual: u32) -> Result<(), String> {
+    if choice != "requested" && choice != "device default" {
+        return Err(format!(
+            "The output device does not support {requested} Hz natively, so bit-perfect playback is not possible for this file."
+        ));
+    }
+    if actual != requested {
+        return Err(format!(
+            "The output device would play this file at {actual} Hz instead of {requested} Hz, so bit-perfect playback is not possible."
+        ));
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_direct_hw_pcms_pass() {
+        assert!(check_direct_hardware_pcm("hw:CARD=K3,DEV=0").is_ok());
+        assert!(check_direct_hardware_pcm("hw:2,0").is_ok());
+        for bad in [
+            "default",
+            "pipewire",
+            "pulse",
+            "plughw:CARD=K3,DEV=0",
+            "sysdefault:CARD=K3",
+            "front:CARD=K3,DEV=0",
+            "dmix:CARD=K3,DEV=0",
+            "surround51:CARD=K3,DEV=0",
+        ] {
+            assert!(check_direct_hardware_pcm(bad).is_err(), "{bad} must be refused");
+        }
+    }
+
+    #[test]
+    fn busy_and_unplugged_errors_get_the_busy_message() {
+        let raw = "failed to query audio output configurations: The requested device is no longer available. For example, it has been unplugged.";
+        assert_eq!(explain_open_error(raw), BUSY_MESSAGE);
+        assert_eq!(
+            explain_open_error("failed to open ALSA PCM 'hw:2,0': Device or resource busy"),
+            BUSY_MESSAGE
+        );
+        assert!(explain_open_error("ALSA does not support F32 output").contains("ALSA does not support F32"));
+    }
+
+    #[test]
+    fn rate_must_be_native() {
+        assert!(check_native_rate("requested", 96_000, 96_000).is_ok());
+        assert!(check_native_rate("device default", 44_100, 44_100).is_ok());
+        assert!(check_native_rate("requested", 96_000, 48_000).is_err());
+        assert!(check_native_rate("highest supported", 192_000, 96_000).is_err());
+    }
 
     #[test]
     fn off_passes_the_computed_value_through() {
