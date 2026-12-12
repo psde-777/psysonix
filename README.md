@@ -1,3 +1,13 @@
+<!-- psysonix-fork:start -->
+> ## PsysoniX: a bit-perfect fork of Psysonic
+>
+> PsysoniX is an unofficial fork of [Psysonic](https://github.com/Psysonic/psysonic), not affiliated with the Psysonic project. It focuses on **true bit-perfect playback**: with *Native Hi-Res Playback* on, no volume, EQ, normalization, fades or resampling touch the samples, and playback is refused (with a clear error) instead of being silently resampled when PipeWire holds your DAC or the output is not a direct ALSA `hw:` device. It also adds a fitted mini player, *Refresh Cover Art* / *Refresh Artist Picture* actions and server-side FLAC transcoding for WavPack and DSD files.
+>
+> **Install (Debian, Ubuntu, Mint, Pop!_OS, glibc 2.35+):** download the `.deb` from the [PsysoniX releases](https://github.com/psde-777/psysonix/releases/latest) and run `sudo apt install ./psysonix_*.deb`. It installs next to Psysonic without conflict (package `psysoni-x`, command `psysonix`, its own data folder). Linux `.deb` only: the Flatpak, AppImage, AUR, Homebrew, WinGet and Scoop instructions and the badges below belong to upstream Psysonic and do not install this fork.
+>
+> Build from source and the rest of this README are upstream's, unchanged. Licensed under GPL-3.0 like Psysonic. Credit for the player itself goes to the Psysonic project.
+<!-- psysonix-fork:end -->
+
 <!-- psy-suite:start -->
 <p align="center"><sub>Part of the <b>Psy Suite</b></sub></p>
 <table align="center">
