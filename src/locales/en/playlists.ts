@@ -131,7 +131,7 @@ export const playlists = {
     count_one: '{{count}} playlist',
     count_other: '{{count}} playlists',
     localOnlyNotice:
-      'Folders are saved only in Psysonic on this device. Navidrome and the Subsonic API have no native playlist-folder support, so the structure is not stored on your server or synced to your other devices and apps.',
+      'Folders are saved only in PsysoniX on this device. Navidrome and the Subsonic API have no native playlist-folder support, so the structure is not stored on your server or synced to your other devices and apps.',
   },
   // Playlist tags (local labels, filter chips on the Playlists page)
   tags: {

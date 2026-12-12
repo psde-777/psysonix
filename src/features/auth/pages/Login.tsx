@@ -346,7 +346,7 @@ export default function Login() {
           <LoginAppIcon />
         </div>
         <h1 className="login-title">
-          <span className="visually-hidden">Psysonic</span>
+          <span className="visually-hidden">PsysoniX</span>
           <PsysonicLogo className="login-wordmark" gradientIdSuffix="login" />
         </h1>
         <p className="login-subtitle">{PSYSONIC_SLOGAN}</p>

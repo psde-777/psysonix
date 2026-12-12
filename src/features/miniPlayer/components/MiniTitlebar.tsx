@@ -26,7 +26,7 @@ export function MiniTitlebar({
     >
       {customChrome ? (
         <span className="mini-player__titlebar-title" data-tauri-drag-region>
-          {trackTitle ?? 'Psysonic Mini'}
+          {trackTitle ?? 'PsysoniX Mini'}
         </span>
       ) : (
         // macOS/Windows already render a native titlebar with the window

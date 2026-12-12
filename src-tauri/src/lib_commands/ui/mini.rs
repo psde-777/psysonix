@@ -275,7 +275,7 @@ pub(crate) fn build_mini_player_window(
 
     let mut builder =
         tauri::WebviewWindowBuilder::new(app, "mini", tauri::WebviewUrl::App("index.html".into()))
-            .title("Psysonic Mini")
+            .title("PsysoniX Mini")
             .inner_size(340.0, 260.0)
             .min_inner_size(320.0, 240.0)
             .resizable(true)

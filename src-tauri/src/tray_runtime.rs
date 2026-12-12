@@ -59,7 +59,7 @@ impl Default for TrayMenuLabels {
             next: "Next Track".into(),
             previous: "Previous Track".into(),
             show_hide: "Show / Hide".into(),
-            quit: "Exit Psysonic".into(),
+            quit: "Exit PsysoniX".into(),
             nothing_playing: "Nothing playing".into(),
         }
     }

@@ -18,7 +18,7 @@ export const visualizer = {
     enableNowPlayingHint: 'Adds the visualizer as a card on the Now Playing page.',
     enableFullscreen: 'Show in the fullscreen player',
     enableFullscreenHint: 'Adds the visualizer to every fullscreen player style.',
-    pauseWhenUnfocused: 'Pause when Psysonic is unfocused',
+    pauseWhenUnfocused: 'Pause when PsysoniX is unfocused',
     pauseWhenUnfocusedHint:
       'Stops visualizer rendering while another window is active to reduce CPU and GPU use.',
     mode: 'Default mode',

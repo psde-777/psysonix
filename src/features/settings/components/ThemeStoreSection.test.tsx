@@ -341,6 +341,6 @@ describe('ThemeStoreSection — pagination & refresh', () => {
 
     await screen.findByText('Future');
     expect(screen.queryByRole('button', { name: /install/i })).toBeNull();
-    expect(screen.getByText(/requires psysonic/i)).toBeInTheDocument();
+    expect(screen.getByText(/requires psysonix/i)).toBeInTheDocument();
   });
 });

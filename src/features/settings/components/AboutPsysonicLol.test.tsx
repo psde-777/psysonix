@@ -8,7 +8,7 @@ describe('AboutPsysonicBrandHeader', () => {
   it('shows the slogan between the app name and the version line', () => {
     renderWithProviders(<AboutPsysonicBrandHeader appVersion="1.2.3" aboutVersionLabel="Version" />);
 
-    const name = screen.getByText('Psysonic');
+    const name = screen.getByText('PsysoniX');
     const motto = screen.getByText(PSYSONIC_SLOGAN);
     const version = screen.getByText('Version 1.2.3');
 

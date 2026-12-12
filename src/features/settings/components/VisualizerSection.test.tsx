@@ -63,14 +63,14 @@ describe('VisualizerSection accessibility', () => {
 
     expect(screen.getByRole('checkbox', { name: 'Show on Now Playing' })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'Show in the fullscreen player' })).toBeChecked();
-    expect(screen.getByRole('checkbox', { name: 'Pause when Psysonic is unfocused' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Pause when PsysoniX is unfocused' })).toBeChecked();
   });
 
   it('updates the background pause preference', async () => {
     const user = userEvent.setup();
     renderWithProviders(<VisualizerSection t={i18n.t} />);
 
-    await user.click(screen.getByRole('checkbox', { name: 'Pause when Psysonic is unfocused' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Pause when PsysoniX is unfocused' }));
 
     expect(useVisualizerStore.getState().pauseWhenUnfocused).toBe(false);
   });

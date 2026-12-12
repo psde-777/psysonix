@@ -44,7 +44,7 @@ describe('AppUpdater Flatpak instructions', () => {
   it('shows the branch-specific update command and release link', () => {
     renderWithProviders(<AppUpdater />);
 
-    expect(screen.getByText('Run this command, then restart Psysonic:')).toBeInTheDocument();
+    expect(screen.getByText('Run this command, then restart PsysoniX:')).toBeInTheDocument();
     expect(screen.getByText('flatpak update --user io.github.psysonic.psysonic//rc')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Open on GitHub' })).toBeInTheDocument();
   });

@@ -194,10 +194,10 @@ describe('Login — password with a space at the edge', () => {
 });
 
 describe('Login — branding', () => {
-  it('names the page Psysonic and shows the slogan', async () => {
+  it('names the page PsysoniX and shows the slogan', async () => {
     const Login = (await import('@/features/auth/pages/Login')).default;
     renderWithProviders(<Login />);
-    expect(screen.getByRole('heading', { level: 1, name: 'Psysonic' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'PsysoniX' })).toBeInTheDocument();
     expect(screen.getByText('Unleash Your Music')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Restore from backup' })).toBeInTheDocument();
   });

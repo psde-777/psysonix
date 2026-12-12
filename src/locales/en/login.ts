@@ -19,7 +19,7 @@ export const login = {
   orMagicString: 'Or magic string',
   magicStringPlaceholder: 'Paste a share string (psysonic1-…)',
   magicStringInvalid: 'Invalid or unreadable magic string.',
-  anotherComputer: 'Using Psysonic on another computer?',
+  anotherComputer: 'Using PsysoniX on another computer?',
   restoreBackup: 'Restore from backup',
   restoringBackup: 'Restoring backup…',
 };

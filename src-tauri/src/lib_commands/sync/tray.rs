@@ -49,7 +49,7 @@ pub(crate) fn build_tray_icon(app: &tauri::AppHandle) -> tauri::Result<TrayIcon>
                 Some(g.clone())
             }
         })
-        .unwrap_or_else(|| "Psysonic".to_string());
+        .unwrap_or_else(|| "PsysoniX".to_string());
     #[cfg(any(target_os = "windows", target_os = "linux"))]
     let playback_state = app
         .try_state::<TrayPlaybackState>()
@@ -64,7 +64,7 @@ pub(crate) fn build_tray_icon(app: &tauri::AppHandle) -> tauri::Result<TrayIcon>
     #[cfg(target_os = "linux")]
     let (now_playing, sep_now_playing) = {
         let icon = tray_state_icon(&playback_state);
-        let label = if cached_tooltip == "Psysonic" {
+        let label = if cached_tooltip == "PsysoniX" {
             format!("{icon} {}", labels.nothing_playing)
         } else {
             format!("{icon} {cached_tooltip}")
@@ -263,7 +263,7 @@ pub(crate) fn set_tray_tooltip(
     let effective = if has_track {
         truncated.clone()
     } else {
-        "Psysonic".to_string()
+        "PsysoniX".to_string()
     };
     #[cfg(target_os = "windows")]
     let effective_with_icon = format!("{icon} {effective}");

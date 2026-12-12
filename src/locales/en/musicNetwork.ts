@@ -5,8 +5,8 @@ export const musicNetwork = {
   masterToggleDesc: 'Master switch for sending plays to every connected service.',
   artistInfoFill: {
     toggle: 'Fill in missing artist info',
-    toggleDesc: 'When your server has no bio or similar artists for an artist, Psysonic loads them from Last.fm. Stored on this device only, never written to your server. Info your server already has is never replaced. No Last.fm account needed.',
-    markTooltip: 'From Last.fm · only in Psysonic, not on your server',
+    toggleDesc: 'When your server has no bio or similar artists for an artist, PsysoniX loads them from Last.fm. Stored on this device only, never written to your server. Info your server already has is never replaced. No Last.fm account needed.',
+    markTooltip: 'From Last.fm · only in PsysoniX, not on your server',
     emptyHint: 'No info on your server',
     emptyHintAction: 'Fill in from Last.fm',
     emptyHintDismiss: 'Hide this hint',
@@ -57,7 +57,7 @@ export const musicNetwork = {
     gnufmUrl: 'Server URL',
     apiKey: 'API key',
     apiSecret: 'Shared secret',
-    sonosphereApiKeyHelp: 'Create an API key and shared secret at sonosphere.fm/settings/applications, then enter them here and authorize Psysonic in your browser.',
+    sonosphereApiKeyHelp: 'Create an API key and shared secret at sonosphere.fm/settings/applications, then enter them here and authorize PsysoniX in your browser.',
   },
   errors: {
     AUTH_SESSION_INVALID: 'Session expired — reconnect in Settings.',

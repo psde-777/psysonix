@@ -80,13 +80,13 @@ export function AboutPsysonicBrandHeader({
           type="button"
           onClick={onLogoClick}
           className="about-psysonic-logo-lol-hit"
-          aria-label="Psysonic"
+          aria-label="PsysoniX"
         >
           <img src="/logo-psysonic.png" width={52} height={52} alt="" decoding="async" style={{ borderRadius: 14, display: 'block' }} />
         </button>
         <div>
           <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-primary)' }}>
-            Psysonic
+            PsysoniX
           </div>
           <p className="settings-about-motto">{PSYSONIC_SLOGAN}</p>
           <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>

@@ -468,18 +468,18 @@ export async function pickBackupExportPath(mode: BackupExportMode): Promise<stri
   const today = new Date().toISOString().slice(0, 10);
   if (mode === 'full') {
     return save({
-      filters: [{ name: 'Psysonic Full Backup', extensions: ['psyfull', 'zip'] }],
+      filters: [{ name: 'PsysoniX Full Backup', extensions: ['psyfull', 'zip'] }],
       defaultPath: `psysonic-full-${today}.psyfull`,
     });
   }
   if (mode === 'library') {
     return save({
-      filters: [{ name: 'Psysonic Library Databases Archive', extensions: ['psylib', 'zip'] }],
+      filters: [{ name: 'PsysoniX Library Databases Archive', extensions: ['psylib', 'zip'] }],
       defaultPath: `psysonic-library-databases-${today}.psylib`,
     });
   }
   return save({
-    filters: [{ name: 'Psysonic Backup', extensions: ['psybkp'] }],
+    filters: [{ name: 'PsysoniX Backup', extensions: ['psybkp'] }],
     defaultPath: `psysonic-backup-${today}.psybkp`,
   });
 }
@@ -504,7 +504,7 @@ export async function exportBackupToPath(mode: BackupExportMode, path: string): 
 
 export async function pickBackupImportPath(): Promise<string | null> {
   const path = await openDialog({
-    filters: [{ name: 'Psysonic Backup', extensions: ['psybkp', 'psylib', 'psyfull', 'zip'] }],
+    filters: [{ name: 'PsysoniX Backup', extensions: ['psybkp', 'psylib', 'psyfull', 'zip'] }],
     multiple: false,
     title: 'Import Backup',
   });
@@ -562,9 +562,9 @@ export async function exportBackup(): Promise<string | null> {
 
 export async function importBackup(): Promise<void> {
   const path = await openDialog({
-    filters: [{ name: 'Psysonic Backup', extensions: ['psybkp'] }],
+    filters: [{ name: 'PsysoniX Backup', extensions: ['psybkp'] }],
     multiple: false,
-    title: 'Import Psysonic Backup',
+    title: 'Import PsysoniX Backup',
   });
 
   if (!path || typeof path !== 'string') return;
@@ -590,7 +590,7 @@ export async function exportLibraryDatabaseBackup(): Promise<string | null> {
 
 export async function importLibraryDatabaseBackup(): Promise<void> {
   const path = await openDialog({
-    filters: [{ name: 'Psysonic Library Databases Archive', extensions: ['psylib', 'zip'] }],
+    filters: [{ name: 'PsysoniX Library Databases Archive', extensions: ['psylib', 'zip'] }],
     multiple: false,
     title: 'Import Library Databases Archive',
   });
@@ -608,7 +608,7 @@ export async function exportFullBackup(): Promise<string | null> {
 
 export async function importFullBackup(): Promise<void> {
   const path = await openDialog({
-    filters: [{ name: 'Psysonic Full Backup', extensions: ['psyfull', 'zip'] }],
+    filters: [{ name: 'PsysoniX Full Backup', extensions: ['psyfull', 'zip'] }],
     multiple: false,
     title: 'Import Full Backup',
   });

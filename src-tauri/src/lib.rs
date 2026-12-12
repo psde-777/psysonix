@@ -519,7 +519,7 @@ pub fn run() {
 
             #[cfg(debug_assertions)]
             if let Some(window) = app.get_webview_window("main") {
-                let _ = window.set_title("Psysonic (Dev)");
+                let _ = window.set_title("PsysoniX (Dev)");
             }
 
             #[cfg(debug_assertions)]
