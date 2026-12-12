@@ -27,8 +27,10 @@ describe('isNewYearSeason', () => {
 
 describe('brandDecorationFor', () => {
   it('asks for the hat in late December, fireworks in the first week of January', () => {
-    expect(brandDecorationFor(new Date(2026, 11, 25))).toBe('santaHat');
-    expect(brandDecorationFor(new Date(2027, 0, 3))).toBe('newYear');
+    // Calendar decorations are switched off (CALENDAR_DECORATION_ENABLED) until they
+    // are redrawn for the PsysoniX wordmark; the season predicates are tested above.
+    expect(brandDecorationFor(new Date(2026, 11, 25))).toBeNull();
+    expect(brandDecorationFor(new Date(2027, 0, 3))).toBeNull();
     expect(brandDecorationFor(new Date(2027, 0, 8))).toBeNull();
     expect(brandDecorationFor(new Date(2027, 2, 1))).toBeNull();
   });
@@ -39,12 +41,12 @@ describe('brandDecorationAt', () => {
   const inside = new Date(2026, 11, 26);
   it('ignores the dev override in release builds', () => {
     expect(brandDecorationAt(outside, 'santaHat', false)).toBeNull();
-    expect(brandDecorationAt(inside, 'off', false)).toBe('santaHat');
+    expect(brandDecorationAt(inside, 'off', false)).toBeNull(); // calendar decorations are off
   });
   it('lets dev builds force a decoration, none, or follow the calendar', () => {
     expect(brandDecorationAt(outside, 'santaHat', true)).toBe('santaHat');
     expect(brandDecorationAt(outside, 'newYear', true)).toBe('newYear');
     expect(brandDecorationAt(inside, 'off', true)).toBeNull();
-    expect(brandDecorationAt(inside, 'auto', true)).toBe('santaHat');
+    expect(brandDecorationAt(inside, 'auto', true)).toBeNull(); // calendar decorations are off
   });
 });

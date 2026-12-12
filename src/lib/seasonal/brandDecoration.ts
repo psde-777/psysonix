@@ -13,8 +13,16 @@ export function isNewYearSeason(date: Date): boolean {
   return date.getMonth() === 0 && date.getDate() <= 7;
 }
 
+/**
+ * The hat and fireworks are drawn for the old Psysonic "P" logo and sit in the wrong
+ * place on the PsysoniX wordmark, so the calendar does not trigger them. Flip this
+ * back once they are redrawn for the new logo. The dev override still forces them.
+ */
+const CALENDAR_DECORATION_ENABLED = false;
+
 /** The decoration the calendar asks for on `date`, or `null`. */
 export function brandDecorationFor(date: Date): BrandDecoration | null {
+  if (!CALENDAR_DECORATION_ENABLED) return null;
   if (isSantaHatSeason(date)) return 'santaHat';
   if (isNewYearSeason(date)) return 'newYear';
   return null;

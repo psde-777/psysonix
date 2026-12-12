@@ -1,0 +1,360 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   viewBox="0 0 512 512"
+   width="512"
+   height="512"
+   version="1.1"
+   id="svg106"
+   sodipodi:docname="icon.svg"
+   inkscape:version="1.1.2 (0a00cf5339, 2022-02-04)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview108"
+     pagecolor="#ffffff"
+     bordercolor="#666666"
+     borderopacity="1.0"
+     inkscape:pageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     showgrid="false"
+     showguides="true"
+     inkscape:guide-bbox="true"
+     inkscape:zoom="1.4550781"
+     inkscape:cx="255.65638"
+     inkscape:cy="256"
+     inkscape:window-width="1920"
+     inkscape:window-height="1043"
+     inkscape:window-x="0"
+     inkscape:window-y="0"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="svg106">
+    <sodipodi:guide
+       position="544.30067,-15.119463"
+       orientation="0,-1"
+       id="guide17108" />
+  </sodipodi:namedview>
+  <defs
+     id="defs4">
+    <style
+       id="style2">
+      .bg-dark { fill: #0B0E1A; }
+      .app-tile { fill: #111529; stroke: #1D2442; stroke-width: 6; }
+      .cyan { fill: #00E5FF; }
+      .magenta { fill: #FF007A; }
+      .purple { fill: #8B2CFF; }
+      .white { fill: #FFFFFF; }
+      .slate { fill: #1E2548; }
+      .translucent-wave { stroke: #1D2442; stroke-width: 3; fill: none; }
+    </style>
+  </defs>
+  <rect
+     x="24"
+     y="24"
+     width="464"
+     height="464"
+     rx="108"
+     ry="108"
+     class="app-tile"
+     id="rect8" />
+  <g
+     id="g976">
+    <circle
+       cx="256"
+       cy="212"
+       r="148"
+       class="translucent-wave"
+       stroke-dasharray="8 6"
+       id="circle10" />
+    <circle
+       cx="256"
+       cy="212"
+       r="126"
+       class="translucent-wave"
+       id="circle12" />
+    <circle
+       cx="256"
+       cy="212"
+       r="102"
+       class="translucent-wave"
+       stroke-dasharray="4 4"
+       id="circle14" />
+    <circle
+       cx="256"
+       cy="212"
+       r="80"
+       class="translucent-wave"
+       id="circle16" />
+    <g
+       opacity="0.4"
+       id="g38">
+      <rect
+         x="68"
+         y="196"
+         width="4"
+         height="32"
+         rx="2"
+         class="cyan"
+         id="rect18" />
+      <rect
+         x="76"
+         y="180"
+         width="4"
+         height="64"
+         rx="2"
+         class="cyan"
+         id="rect20" />
+      <rect
+         x="84"
+         y="160"
+         width="4"
+         height="104"
+         rx="2"
+         class="cyan"
+         id="rect22" />
+      <rect
+         x="92"
+         y="186"
+         width="4"
+         height="52"
+         rx="2"
+         class="cyan"
+         id="rect24" />
+      <rect
+         x="100"
+         y="202"
+         width="4"
+         height="20"
+         rx="2"
+         class="cyan"
+         id="rect26" />
+      <rect
+         x="440"
+         y="196"
+         width="4"
+         height="32"
+         rx="2"
+         class="magenta"
+         id="rect28" />
+      <rect
+         x="432"
+         y="180"
+         width="4"
+         height="64"
+         rx="2"
+         class="magenta"
+         id="rect30" />
+      <rect
+         x="424"
+         y="160"
+         width="4"
+         height="104"
+         rx="2"
+         class="magenta"
+         id="rect32" />
+      <rect
+         x="416"
+         y="186"
+         width="4"
+         height="52"
+         rx="2"
+         class="magenta"
+         id="rect34" />
+      <rect
+         x="408"
+         y="202"
+         width="4"
+         height="20"
+         rx="2"
+         class="magenta"
+         id="rect36" />
+    </g>
+    <g
+       id="sonic-x-symbol">
+      <path
+         d="M 144 100               L 210 100               L 368 258               L 368 324               L 302 324               L 144 166 Z"
+         class="cyan"
+         id="path40" />
+      <path
+         d="M 368 100               L 302 100               L 144 258               L 144 324               L 210 324               L 368 166 Z"
+         class="magenta"
+         id="path42" />
+      <polygon
+         points="256,150 318,212 256,274 194,212"
+         class="purple"
+         id="polygon44" />
+      <polygon
+         points="152,122 174,122 198,146 176,146"
+         fill="#111529"
+         id="polygon46" />
+      <polygon
+         points="172,142 194,142 214,162 192,162"
+         fill="#111529"
+         id="polygon48" />
+      <polygon
+         points="360,122 338,122 314,146 336,146"
+         fill="#111529"
+         id="polygon50" />
+      <polygon
+         points="340,142 318,142 298,162 320,162"
+         fill="#111529"
+         id="polygon52" />
+      <polygon
+         points="152,302 174,302 198,278 176,278"
+         fill="#111529"
+         id="polygon54" />
+      <polygon
+         points="172,282 194,282 214,262 192,262"
+         fill="#111529"
+         id="polygon56" />
+      <polygon
+         points="360,302 338,302 314,278 336,278"
+         fill="#111529"
+         id="polygon58" />
+      <polygon
+         points="340,282 318,282 298,262 320,262"
+         fill="#111529"
+         id="polygon60" />
+      <circle
+         cx="256"
+         cy="212"
+         r="54"
+         class="white"
+         id="circle62" />
+      <circle
+         cx="256"
+         cy="212"
+         r="44"
+         fill="#111529"
+         id="circle64" />
+      <polygon
+         points="246,192 274,212 246,232"
+         class="white"
+         id="polygon66" />
+      <circle
+         cx="256"
+         cy="212"
+         r="50"
+         fill="none"
+         stroke="#111529"
+         stroke-width="2"
+         stroke-dasharray="6 4"
+         id="circle68" />
+    </g>
+  </g>
+  <g
+     id="g943"
+     transform="translate(20.5)">
+    <g
+       id="g17106">
+      <g
+         id="logo-wordmark"
+         transform="matrix(1.2771048,0,0,1.2771048,-63.727746,-168.96245)">
+        <path
+           d="m 112,386 h 16 c 8,0 14,3 14,11 0,8 -6,11 -14,11 h -10 v 16 h -6 z m 6,6 h 9 c 4,0 8,2 8,5 0,3 -4,5 -8,5 h -9 z"
+           class="cyan"
+           id="path71" />
+        <path
+           d="m 152,407 c 0,-7 5,-10 11,-10 6,0 10,2 10,6 h -6 c 0,-2 -2,-2 -4,-2 -3,0 -5,1 -5,4 0,2 3,3 7,4 5,2 9,4 9,9 0,5 -5,7 -11,7 -7,0 -11,-3 -11,-7 h 6 c 0,3 2,3 5,3 3,0 5,-1 5,-3 0,-3 -2,-4 -6,-5 -5,-2 -10,-3 -10,-6 z"
+           class="white"
+           id="path73" />
+        <path
+           d="m 180,398 h 6 l 6,15 6,-15 h 6 l -10,23 c -2,4 -6,7 -11,7 h -4 v -4 h 3 c 3,0 5,-2 7,-5 z"
+           class="white"
+           id="path75" />
+        <path
+           d="m 210,407 c 0,-7 5,-10 11,-10 6,0 10,2 10,6 h -6 c 0,-2 -2,-2 -4,-2 -3,0 -5,1 -5,4 0,2 3,3 7,4 5,2 9,4 9,9 0,5 -5,7 -11,7 -7,0 -11,-3 -11,-7 h 6 c 0,3 2,3 5,3 3,0 5,-1 5,-3 0,-3 -2,-4 -6,-5 -5,-2 -10,-3 -10,-6 z"
+           class="white"
+           id="path77" />
+        <path
+           d="m 246,397 c 9,0 15,6 15,14 0,8 -6,14 -15,14 -9,0 -15,-6 -15,-14 0,-8 6,-14 15,-14 z m 0,4 c -5,0 -9,4 -9,10 0,6 4,10 9,10 5,0 9,-16 9,-10 0,-6 -4,-10 -9,-10 z"
+           class="white"
+           id="path79" />
+        <path
+           d="m 267,398 h 6 v 4 c 3,-4 8,-5 13,-5 7,0 11,4 11,11 v 16 h -6 v -15 c 0,-5 -3,-8 -8,-8 -5,0 -10,3 -10,9 v 14 h -6 z"
+           class="white"
+           id="path81" />
+        <circle
+           cx="305"
+           cy="391"
+           r="3"
+           class="white"
+           id="circle83" />
+        <rect
+           x="302"
+           y="398"
+           width="6"
+           height="26"
+           rx="1"
+           class="white"
+           id="rect85" />
+        <path
+           d="m 314,386 h 8 l 14,18 14,-18 h 8 l -17,20 18,18 h -8 l -15,-16 -15,16 h -8 l 18,-18 z"
+           class="magenta"
+           id="path87" />
+      </g>
+      <g
+         transform="translate(211.03043,380)"
+         id="g104">
+        <rect
+           x="0"
+           y="8"
+           width="4"
+           height="8"
+           rx="2"
+           class="cyan"
+           id="rect90" />
+        <rect
+           x="8"
+           y="5"
+           width="4"
+           height="14"
+           rx="2"
+           class="cyan"
+           id="rect92" />
+        <rect
+           x="16"
+           y="2"
+           width="4"
+           height="20"
+           rx="2"
+           class="cyan"
+           id="rect94" />
+        <rect
+           x="24"
+           y="0"
+           width="4"
+           height="24"
+           rx="2"
+           class="purple"
+           id="rect96" />
+        <rect
+           x="32"
+           y="2"
+           width="4"
+           height="20"
+           rx="2"
+           class="magenta"
+           id="rect98" />
+        <rect
+           x="40"
+           y="5"
+           width="4"
+           height="14"
+           rx="2"
+           class="magenta"
+           id="rect100" />
+        <rect
+           x="48"
+           y="8"
+           width="4"
+           height="8"
+           rx="2"
+           class="magenta"
+           id="rect102" />
+      </g>
+    </g>
+  </g>
+</svg>

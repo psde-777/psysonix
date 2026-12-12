@@ -89,19 +89,17 @@ export async function loadWordmark(color: string): Promise<HTMLImageElement> {
   }
 }
 
-/** Renders the PsysonicLogo component to an SVG string with a single solid
- *  color baked in (both gradient stops set to the same value), so the wordmark
- *  stays uniformly readable on the export background regardless of theme.
- *  The naive `var(--logo-color-start)` regex misses the nested fallback
- *  `var(--logo-color-start, var(--accent))` — we use exact-string replace. */
+/** Renders the PsysonicLogo component to an SVG string with the theme-text
+ *  colour of the middle letters baked in as a solid colour, so the wordmark
+ *  stays readable on the export background regardless of theme. The token has a
+ *  nested fallback, so we use an exact-string replace, not a regex. */
 let cachedLogoSvgKey = '';
 let cachedLogoSvg = '';
 function getCachedLogoSvg(color: string): string {
   if (cachedLogoSvgKey === color && cachedLogoSvg) return cachedLogoSvg;
   const raw = renderToStaticMarkup(React.createElement(PsysonicLogo, { gradientIdSuffix: 'export' }));
   const swapped = raw
-    .replace('var(--logo-color-start, var(--accent))', color)
-    .replace('var(--logo-color-end, var(--accent-2))', color);
+    .replace('var(--logo-text, var(--text-primary, #fff))', color);
   cachedLogoSvg = swapped;
   cachedLogoSvgKey = color;
   return swapped;
